@@ -19,7 +19,6 @@ html = html
 if (html.includes('name="csrf"') || html.includes('/request.php') || html.includes('<?php')) throw new Error("Preview still contains PHP request state");
 await mkdir(destination, { recursive: true });
 await cp(path.join(root, "public/assets"), path.join(destination, "assets"), { recursive: true });
-await cp(path.join(root, "public/favicon.svg"), path.join(destination, "favicon.svg"));
 await writeFile(path.join(destination, "index.html"), html);
 const javascript = await readFile(path.join(root, "public/assets/site.js"), "utf8");
 const marker = '  form.addEventListener("submit", async';

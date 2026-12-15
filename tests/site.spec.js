@@ -133,7 +133,7 @@ test("mobile navigation, service selection, FAQs, theme persistence, and no hori
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.locator(".faq-item").first().locator("summary").click();
   await expect(page.locator(".faq-item").first()).toHaveAttribute("open", "");
-  for (const width of [320, 375, 390, 768, 1024, 1440]) {
+  for (const width of [320, 360, 375, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     expect(
       await page.evaluate(

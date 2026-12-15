@@ -2,6 +2,10 @@
 
 The current hero is one finished outdoor portrait edited from the user's photographs with the built-in imagegen tool. The subject and setting share a single image; the website no longer overlays a person cutout onto a separate background. The outdoor setting and supporting photographs are illustrative, not claims of completed client work. Final assets were optimized to WebP with Sharp.
 
+## Lion Home Services logo
+
+The owner supplied the original `Gemini_Generated_Image_24zrn124zrn124zr.jpeg`. The header and footer place the lion emblem and lettering side by side on a transparent background. The light theme uses `public/assets/images/lion-home-services-logo.webp` with deeper colors for readability. The dark theme uses `public/assets/images/lion-home-services-logo-dark.webp` with the original artwork colors. Both are 492 × 144. The transparent browser-tab icon uses the emblem alone in `public/assets/images/lion-home-services-icon.png` (64 × 64).
+
 ## Current integrated outdoor portrait
 
 File: `public/assets/images/handyman-outdoor.webp` (opaque WebP, 1200 x 1200).

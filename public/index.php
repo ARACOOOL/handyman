@@ -26,7 +26,7 @@ $selectedService = $old['service'] ?? $linkedService;
     <meta name="description" content="Lion Home Services helps with home repairs, furniture assembly, mounting, painting, carpentry, and maintenance. Tell us about your project.">
     <meta name="theme-color" content="#f6f7f4">
     <title>Lion Home Services | Your home. In good hands.</title>
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/assets/images/lion-home-services-icon.png" type="image/png" sizes="64x64">
     <link rel="preload" href="/assets/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/images/handyman-outdoor.webp" as="image" fetchpriority="high">
     <link rel="stylesheet" href="/assets/icons/regular/style.css">
@@ -38,7 +38,7 @@ $selectedService = $old['service'] ?? $linkedService;
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">
     <div class="container nav-wrap">
-        <a class="brand" href="/" aria-label="Lion Home Services home"><span class="brand-mark"><?= icon('house-line') ?></span><span class="brand-name">LION <span>HOME SERVICES</span></span></a>
+        <a class="brand" href="/" aria-label="Lion Home Services home"><img src="/assets/images/lion-home-services-logo.webp" width="492" height="144" alt=""></a>
         <nav id="navigation" class="navigation" aria-label="Main navigation">
             <a href="#services">Our services</a><a href="#approach">The Lion approach</a><a href="#questions">FAQs</a>
         </nav>
@@ -256,7 +256,7 @@ $selectedService = $old['service'] ?? $linkedService;
     <div id="quote-dialog-body" class="quote-dialog-body"></div>
 </dialog>
 <footer class="site-footer container">
-    <a class="brand" href="/" aria-label="Lion Home Services home"><span class="brand-mark"><?= icon('house-line') ?></span><span class="brand-name">LION <span>HOME SERVICES</span></span></a>
+    <a class="brand" href="/" aria-label="Lion Home Services home"><img src="/assets/images/lion-home-services-logo.webp" width="492" height="144" alt=""></a>
     <p>A little help goes a long way.</p>
     <div class="social-links" role="group" aria-label="Social media">
         <?php foreach ($socialProfiles as [$platform, $glyph, $url, $domain]):

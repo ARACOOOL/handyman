@@ -27,6 +27,7 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --brand-logo: url("/assets/images/lion-home-services-logo-dark.webp");
   --surface: #1b211d;
   --panel: #242d26;
   --card: #202822;
@@ -42,6 +43,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
+    --brand-logo: url("/assets/images/lion-home-services-logo-dark.webp");
     --surface: #1b211d;
     --panel: #242d26;
     --card: #202822;
@@ -173,35 +175,16 @@ h3 {
   gap: 24px;
 }
 .brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  flex-shrink: 0;
-}
-.brand-mark {
-  width: 43px;
-  height: 43px;
-  background: var(--accent);
-  color: var(--accent-ink);
-  display: grid;
-  place-items: center;
-  border-radius: 12px;
-}
-.brand-mark .ph {
-  font-size: 29px;
-}
-.brand-name {
-  font-size: 27px;
-  line-height: 1;
-  font-weight: 800;
-  letter-spacing: 1.5px;
-}
-.brand-name > span {
   display: block;
-  font-size: 8px;
-  letter-spacing: 2.2px;
-  font-weight: 700;
-  margin-top: 6px;
+  flex-shrink: 0;
+  justify-self: start;
+  width: 164px;
+  border-radius: 8px;
+}
+.brand img {
+  width: 100%;
+  height: auto;
+  content: var(--brand-logo, normal);
 }
 .navigation {
   display: flex;
@@ -1144,20 +1127,8 @@ body:has(#quote-dialog[open]) {
   gap: 30px;
   padding-block: 35px;
 }
-.site-footer .brand-mark {
-  width: 35px;
-  height: 35px;
-  border-radius: 10px;
-}
-.site-footer .brand-mark .ph {
-  font-size: 24px;
-}
-.site-footer .brand-name {
-  font-size: 23px;
-}
-.site-footer .brand-name > span {
-  font-size: 6px;
-  letter-spacing: 2px;
+.site-footer .brand {
+  width: 138px;
 }
 .site-footer p,
 .site-footer > span {
@@ -1288,12 +1259,8 @@ a.social-icon:active {
     padding: 12px 15px;
     gap: 12px;
   }
-  .brand-name {
-    font-size: 24px;
-  }
-  .brand-mark {
-    height: 38px;
-    width: 38px;
+  .site-header .brand {
+    width: 144px;
   }
   .nav-actions {
     gap: 3px;
@@ -1380,21 +1347,12 @@ a.social-icon:active {
     height: 72px;
     gap: 8px;
   }
-  .brand-name {
-    font-size: 24px;
-  }
-  .brand-mark {
-    width: 37px;
-    height: 37px;
-  }
-  .brand-mark .ph {
-    font-size: 26px;
-  }
-  .brand-name > span {
-    font-size: 7px;
-    letter-spacing: 1.8px;
+  .site-header .brand {
+    flex-shrink: 1;
+    min-width: 0;
   }
   .nav-actions {
+    flex-shrink: 0;
     gap: 4px;
   }
   .nav-quote {
@@ -1665,13 +1623,6 @@ a.social-icon:active {
     font-size: 8px;
     text-align: right;
   }
-  .site-footer .brand-name {
-    font-size: 21px;
-  }
-  .site-footer .brand-mark {
-    height: 32px;
-    width: 32px;
-  }
 }
 @media (max-width: 359px) {
   .container {
@@ -1684,15 +1635,8 @@ a.social-icon:active {
     font-size: 9px;
     padding: 10px;
   }
-  .brand {
-    gap: 7px;
-  }
-  .brand-name {
-    font-size: 21px;
-  }
-  .brand-mark {
-    height: 32px;
-    width: 32px;
+  .site-header .brand {
+    width: 124px;
   }
   .hero h1 {
     font-size: 38px;

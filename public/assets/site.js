@@ -149,6 +149,27 @@
   const submit = form.querySelector(".form-submit");
   const attachments = form.querySelector("#attachments");
   const workType = form.elements.work_type;
+  const drafts = {};
+  let activeWork = workType.value;
+  const draftFields = [...form.elements].filter((field) =>
+    field.name && !["csrf", "website", "work_type"].includes(field.name),
+  );
+  const saveDraft = () => draftFields.map((field) => {
+    if (field.type === "file") return [...field.files];
+    if (field.type === "checkbox") return field.checked;
+    return field.value;
+  });
+  const restoreDraft = (draft = []) => draftFields.forEach((field, index) => {
+    if (field.type === "file") {
+      const files = new DataTransfer();
+      (draft[index] || []).forEach((file) => files.items.add(file));
+      field.files = files.files;
+    } else if (field.type === "checkbox") {
+      field.checked = draft[index] || false;
+    } else {
+      field.value = draft[index] ?? "";
+    }
+  });
   const syncWorkFields = () => {
     form.querySelectorAll("[data-work-fields]").forEach((section) => {
       const active = section.dataset.workFields === workType.value;
@@ -164,8 +185,17 @@
     form.querySelector("#message-optional").hidden = handyman;
     form.querySelector("#message-optional").textContent = workType.value ? "(optional)" : "(optional for cleaning)";
   };
+  const changeWorkType = () => {
+    if (activeWork !== workType.value) {
+      if (activeWork) drafts[activeWork] = saveDraft();
+      activeWork = workType.value;
+      restoreDraft(drafts[activeWork]);
+      clearErrors();
+    }
+    syncWorkFields();
+  };
   syncWorkFields();
-  [...workType].forEach((input) => input.addEventListener("change", syncWorkFields));
+  [...workType].forEach((input) => input.addEventListener("change", changeWorkType));
 
   const dialog = document.querySelector("#quote-dialog");
   const dialogBody = document.querySelector("#quote-dialog-body");
@@ -185,8 +215,8 @@
             form.hidden = false;
           }
           workType.value = "handyman";
+          changeWorkType();
           form.elements.service.value = link.dataset.service;
-          syncWorkFields();
         }
         dialogBody.append(content);
         dialog.showModal();
@@ -281,7 +311,11 @@
         behavior: reducedMotion.matches ? "instant" : "smooth",
         block: "center",
       });
+      delete drafts[activeWork];
+      activeWork = "";
       form.reset();
+      [...workType].forEach((input) => { input.checked = false; });
+      restoreDraft();
       form.elements.csrf.value = data.csrf;
       syncWorkFields();
     } catch {

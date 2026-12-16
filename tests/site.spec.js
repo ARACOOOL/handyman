@@ -265,6 +265,41 @@ const quotePng = Buffer.from(
 );
 const quoteFile = (name, buffer = quotePng) => ({ name, mimeType: "image/png", buffer });
 
+test("cleaning and handyman keep separate quote drafts", async ({ page }) => {
+  await page.goto("/");
+  const form = page.locator("#quote-form");
+  await form.getByRole("radio", { name: "Cleaning" }).check();
+  await form.getByLabel("Bedrooms").selectOption("2");
+  await form.getByLabel("Bathrooms").selectOption("1");
+  await form.getByLabel("Laundry").check();
+  await form.getByLabel("Anything else").fill("Cleaning notes");
+  await form.getByLabel("Your name").fill("Cleaning customer");
+  await form.getByLabel("Photos or screenshots").setInputFiles(quoteFile("cleaning.png"));
+  await form.locator('[name="consent"]').check();
+
+  await form.getByRole("radio", { name: "Handyman" }).check();
+  await expect(form.getByLabel("Anything else")).toHaveValue("");
+  await expect(form.getByLabel("Your name")).toHaveValue("");
+  await expect(form.locator('[name="consent"]')).not.toBeChecked();
+  await expect(form.getByLabel("Photos or screenshots")).toHaveValue("");
+  await form.getByLabel("Handyman service").selectOption("repairs");
+  await form.getByLabel("Anything else").fill("Handyman notes");
+  await form.getByLabel("Photos or screenshots").setInputFiles(quoteFile("repair.png"));
+
+  await form.getByRole("radio", { name: "Cleaning" }).check();
+  await expect(form.getByLabel("Bedrooms")).toHaveValue("2");
+  await expect(form.getByLabel("Laundry")).toBeChecked();
+  await expect(form.getByLabel("Anything else")).toHaveValue("Cleaning notes");
+  await expect(form.getByLabel("Your name")).toHaveValue("Cleaning customer");
+  await expect(form.locator('[name="consent"]')).toBeChecked();
+  expect(await form.getByLabel("Photos or screenshots").evaluate((input) => input.files[0].name)).toBe("cleaning.png");
+  await page.locator('[data-service="assembly"]').locator('xpath=ancestor::details').locator('summary').click();
+  await page.locator('[data-service="assembly"]').click();
+  await expect(form.getByLabel("Handyman service")).toHaveValue("assembly");
+  await expect(form.getByLabel("Anything else")).toHaveValue("Handyman notes");
+  expect(await form.getByLabel("Photos or screenshots").evaluate((input) => input.files[0].name)).toBe("repair.png");
+});
+
 test("quote dialog and footer share cleaning selections, notes, and files", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");

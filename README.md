@@ -46,6 +46,7 @@ The running Compose setup mounts `public/` and `app/`, so edits appear when you 
 - Expandable service details and FAQs.
 - One quote form at the bottom of the page, also opened in a dialog by the quote buttons. Handyman service links preselect the matching service.
 - Cleaning requests collect bedroom and bathroom counts, optional cleaning choices, and notes. Both cleaning and handyman requests accept up to five JPG, PNG, or WebP images with a combined limit of 10 MB.
+- With JavaScript enabled, cleaning and handyman requests keep separate drafts while the page is open, including contact details and selected photos. Switching back restores that service's entries.
 - Server-side validation, session CSRF protection, consent checkbox, honeypot, per-session throttling, and duplicate detection.
 - Persistent quote requests with a reference number, clear success/error states, and protection against losing form details after a network failure.
 - Form submission and service disclosures also work without JavaScript.

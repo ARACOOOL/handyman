@@ -1,5 +1,30 @@
 import { test, expect } from "@playwright/test";
 
+test("testimonial cards link to Lion Home Services reviews on Thumbtack", async ({ page }) => {
+  await page.goto("/#testimonials");
+  const url = "https://www.thumbtack.com/ia/waukee/furniture-assembly/lion-home-services/service/592235481551003652#ServicePageReviewsSection";
+  const links = page.locator(".testimonial-link");
+  await expect(links).toHaveCount(5);
+  for (const link of await links.all()) {
+    await expect(link).toHaveAttribute("href", url);
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  }
+  await expect(page.getByRole("link", { name: "Read all reviews on Thumbtack" })).toHaveAttribute("href", url);
+  await expect(page.getByRole("link", { name: "Read all reviews on Thumbtack" })).toHaveAttribute("target", "_blank");
+  await links.first().focus();
+  await expect(links.first()).toBeFocused();
+  await page.context().route("https://www.thumbtack.com/**", (route) => route.fulfill({ status: 200, body: "Thumbtack review destination" }));
+  await page.locator(".testimonial-summary").first().scrollIntoViewIfNeeded();
+  const card = await page.locator(".testimonial-summary").first().boundingBox();
+  const [newTab] = await Promise.all([
+    page.waitForEvent("popup"),
+    page.mouse.click(card.x + card.width / 2, card.y + card.height / 2),
+  ]);
+  await expect(newTab).toHaveURL(url);
+  await expect(page).toHaveURL(/\/#testimonials$/);
+});
+
 test("testimonial carousel supports arrows, keyboard, resize, and all five cards", async ({
   page,
 }) => {

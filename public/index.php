@@ -128,7 +128,7 @@ $selectedService = $old['service'] ?? $linkedService;
         <div class="testimonials-heading reveal">
             <h2 id="testimonials-title">Good work. Happy homes.</h2>
             <p id="testimonials-notice">Selected reviews from customers who hired us on Thumbtack, summarized below.</p>
-            <a class="text-link" href="<?= escape($thumbtackReviewsUrl) ?>">Read all reviews on Thumbtack <?= icon('arrow-up-right') ?></a>
+            <a class="text-link" href="<?= escape($thumbtackReviewsUrl) ?>" target="_blank" rel="noopener noreferrer" aria-label="Read all reviews on Thumbtack (opens in a new tab)">Read all reviews on Thumbtack <?= icon('arrow-up-right') ?></a>
         </div>
         <div class="testimonials-carousel reveal" role="region" aria-roledescription="carousel" aria-label="Customer testimonials from Thumbtack">
             <div id="testimonials-track" class="testimonials-track" tabindex="0" aria-label="Testimonial cards. Use the left and right arrow keys to browse.">
@@ -143,7 +143,7 @@ $selectedService = $old['service'] ?? $linkedService;
                 <figure class="testimonial" role="group" aria-roledescription="slide" aria-label="<?= $index + 1 ?> of <?= count($testimonials) ?>">
                     <span class="testimonial-rating" role="img" aria-label="<?= $rating ?> out of 5 stars"><?php for ($star = 0; $star < $rating; $star++): ?><?= icon('star', 'ph-fill') ?><?php endfor; ?></span>
                     <p class="testimonial-summary"><?= escape($summary) ?></p>
-                    <figcaption><strong><?= escape($name) ?></strong><span><?= escape($project) ?></span></figcaption>
+                    <figcaption><strong><?= escape($name) ?></strong><span><?= escape($project) ?></span><a class="testimonial-link" href="<?= escape($thumbtackReviewsUrl) ?>" target="_blank" rel="noopener noreferrer" aria-label="View Thumbtack reviews for <?= escape($name) ?>'s testimonial (opens in a new tab)">View reviews on Thumbtack <?= icon('arrow-up-right') ?></a></figcaption>
                 </figure>
                 <?php endforeach; ?>
             </div>

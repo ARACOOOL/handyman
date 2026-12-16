@@ -671,6 +671,7 @@ details[open] .detail-toggle .ph {
   padding-top: 4px;
 }
 .testimonial {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -714,6 +715,17 @@ details[open] .detail-toggle .ph {
 .testimonial figcaption span {
   font-size: 11px;
   color: var(--muted);
+}
+.testimonial-link {
+  margin-top: 8px;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.testimonial-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
 }
 .testimonials-controls {
   display: flex;

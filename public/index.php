@@ -17,6 +17,8 @@ $linkedService = $_GET['service'] ?? '';
 if (!is_string($linkedService) || !isset($services[$linkedService])) $linkedService = '';
 $selectedWork = $old['work_type'] ?? ($linkedService !== '' ? 'handyman' : '');
 $selectedService = $old['service'] ?? $linkedService;
+$analyticsId = getenv('GA4_MEASUREMENT_ID') ?: '';
+$analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -33,6 +35,9 @@ $selectedService = $old['service'] ?? $linkedService;
     <link rel="stylesheet" href="/assets/icons/fill/style.css">
     <link rel="stylesheet" href="/assets/site.css?v=<?= substr(hash_file('sha256', __DIR__ . '/assets/site.css'), 0, 12) ?>">
     <script src="/assets/site.js?v=<?= substr(hash_file('sha256', __DIR__ . '/assets/site.js'), 0, 12) ?>" defer></script>
+    <?php if ($analyticsEnabled): ?>
+    <script id="analytics-script" src="/assets/analytics.js?v=<?= substr(hash_file('sha256', __DIR__ . '/assets/analytics.js'), 0, 12) ?>" defer></script>
+    <?php endif; ?>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -49,6 +54,17 @@ $selectedService = $old['service'] ?? $linkedService;
         </div>
     </div>
 </header>
+<?php if ($analyticsEnabled): ?>
+<aside id="analytics-notice" aria-labelledby="analytics-title" data-measurement-id="<?= escape($analyticsId) ?>" hidden>
+    <div class="container analytics-notice-inner">
+        <div><h2 id="analytics-title">Analytics cookies</h2><p>Allow Google Analytics to help us understand how people use this site. You can change your choice in Cookie settings.</p></div>
+        <div class="analytics-actions">
+            <button class="button button-outline" type="button" id="analytics-decline">Decline</button>
+            <button class="button button-dark" type="button" id="analytics-allow">Allow analytics</button>
+        </div>
+    </div>
+</aside>
+<?php endif; ?>
 <main id="main">
     <section class="hero container" aria-labelledby="hero-title">
         <div class="hero-copy">
@@ -270,7 +286,7 @@ $selectedService = $old['service'] ?? $linkedService;
             <?php endif; ?>
         <?php endforeach; ?>
     </div>
-    <span>&copy; <?= date('Y') ?> Lion Home Services</span>
+    <span>&copy; <?= date('Y') ?> Lion Home Services<?php if ($analyticsEnabled): ?><br><button id="analytics-settings" type="button" aria-controls="analytics-notice" hidden>Cookie settings</button><?php endif; ?></span>
 </footer>
 </body>
 </html>

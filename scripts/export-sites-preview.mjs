@@ -8,6 +8,9 @@ const response = await fetch("http://localhost:8088/");
 if (!response.ok) throw new Error(`Local PHP site returned ${response.status}`);
 let html = await response.text();
 html = html
+  .replace(/\s*<script id="analytics-script"[^>]*><\/script>/, "")
+  .replace(/\s*<aside id="analytics-notice"[\s\S]*?<\/aside>/, "")
+  .replace(/<br><button id="analytics-settings"[^>]*>[^<]*<\/button>/, "")
   .replace(/\s*<input type="hidden" name="csrf"[^>]+>/, "")
   .replace(/\s*<div class="honeypot"[^>]*>.*?<\/div>/, "")
   .replace('method="post" action="/request.php" enctype="multipart/form-data"', 'aria-describedby="preview-notice"')

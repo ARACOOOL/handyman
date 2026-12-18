@@ -11,6 +11,7 @@ services:
       FACEBOOK_URL: ${FACEBOOK_URL:-}
       INSTAGRAM_URL: ${INSTAGRAM_URL:-}
       QUOTE_EMAIL_TO: ${QUOTE_EMAIL_TO:-}
+      GA4_MEASUREMENT_ID: ${GA4_MEASUREMENT_ID:-}
       REQUEST_STORAGE: /var/lib/lion/requests
     volumes:
       - ./public:/var/www/html:ro

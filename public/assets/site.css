@@ -167,6 +167,49 @@ h3 {
   position: relative;
   z-index: 10;
 }
+#analytics-notice {
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+.analytics-notice-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding-block: 12px;
+}
+.analytics-notice-inner h2 {
+  font-size: 16px;
+  letter-spacing: normal;
+}
+.analytics-notice-inner p {
+  margin-top: 4px;
+  max-width: 62ch;
+  color: var(--muted);
+  font-size: 13px;
+}
+.analytics-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.analytics-actions .button {
+  min-height: 44px;
+  padding: 9px 14px;
+  font-size: 13px;
+}
+.analytics-actions .button-outline {
+  border: 1px solid var(--muted);
+  background: transparent;
+}
+#analytics-settings {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
 .nav-wrap {
   height: 80px;
   display: flex;

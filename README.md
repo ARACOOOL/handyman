@@ -50,7 +50,11 @@ The running Compose setup mounts `public/` and `app/`, so edits appear when you 
 - Server-side validation, session CSRF protection, consent checkbox, honeypot, per-session throttling, and duplicate detection.
 - Persistent quote requests with a reference number, clear success/error states, and protection against losing form details after a network failure.
 - Form submission and service disclosures also work without JavaScript.
-- Self-hosted Manrope fonts, Phosphor icons, and optimized WebP images. No analytics or third-party browser requests.
+- Self-hosted Manrope fonts, Phosphor icons, and optimized WebP images. Optional Google Analytics loads after a visitor allows analytics cookies.
+
+## Google Analytics
+
+Set `GA4_MEASUREMENT_ID` in the private `.env` and recreate the web container to enable the public site's analytics preferences. Lion Home Services uses `G-1VK319P0T0`. Visitors can change their choice in Cookie settings in the footer. The Google tag loads only after opt-in, advertising consent stays denied, and page and referrer details omit URL query strings. The site does not pass quote form contents to the tag. The static design preview strips the analytics interface and script.
 
 ## Read submitted requests
 

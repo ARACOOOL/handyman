@@ -1,10 +1,12 @@
 <?php
 require dirname(__DIR__) . '/app/bootstrap.php';
 require dirname(__DIR__) . '/app/quote.php';
+require dirname(__DIR__) . '/app/seo.php';
 $email = getenv('BUSINESS_EMAIL') ?: '';
 $phone = getenv('BUSINESS_PHONE') ?: '';
 $area = getenv('SERVICE_AREA') ?: '';
-$thumbtackReviewsUrl = 'https://www.thumbtack.com/ia/waukee/furniture-assembly/lion-home-services/service/592235481551003652#ServicePageReviewsSection';
+$thumbtackProfile = 'https://www.thumbtack.com/ia/waukee/furniture-assembly/lion-home-services/service/592235481551003652';
+$thumbtackReviewsUrl = $thumbtackProfile . '#ServicePageReviewsSection';
 $socialProfiles = [
     ['Facebook', 'facebook-logo', getenv('FACEBOOK_URL') ?: '', 'facebook.com'],
     ['Instagram', 'instagram-logo', getenv('INSTAGRAM_URL') ?: '', 'instagram.com'],
@@ -25,9 +27,18 @@ $analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Lion Home Services helps with home repairs, furniture assembly, mounting, painting, carpentry, and maintenance. Tell us about your project.">
+    <title><?= escape(HOME_TITLE) ?></title>
+    <meta name="description" content="<?= escape(HOME_DESCRIPTION) ?>">
+    <link rel="canonical" href="<?= escape(HOME_URL) ?>">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Lion Home Services">
+    <meta property="og:title" content="<?= escape(HOME_TITLE) ?>">
+    <meta property="og:description" content="<?= escape(HOME_DESCRIPTION) ?>">
+    <meta property="og:url" content="<?= escape(HOME_URL) ?>">
+    <meta property="og:image" content="<?= escape(HOME_URL) ?>assets/images/handyman-outdoor.webp">
+    <meta property="og:image:alt" content="Handyman in a black work shirt and tool belt outside a sage-green house">
+    <script type="application/ld+json"><?= handymanSchema($thumbtackProfile, $phone, $email) ?></script>
     <meta name="theme-color" content="#f6f7f4">
-    <title>Lion Home Services | Your home. In good hands.</title>
     <link rel="icon" href="/assets/images/lion-home-services-icon.png" type="image/png" sizes="64x64">
     <link rel="preload" href="/assets/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/images/handyman-outdoor.webp" as="image" fetchpriority="high">
@@ -68,9 +79,9 @@ $analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
 <main id="main">
     <section class="hero container" aria-labelledby="hero-title">
         <div class="hero-copy">
-            <p class="eyebrow">A little help. A better home.</p>
-            <h1 id="hero-title">Your home.<br>In good hands<span class="accent-period">.</span></h1>
-            <p class="hero-description">From everyday fixes to thoughtful improvements, we help you love the place you call home.</p>
+            <p class="eyebrow">Your home. In good hands.</p>
+            <h1 id="hero-title">Your handyman<br> in Des Moines<span class="accent-period">.</span></h1>
+            <p class="hero-description">Home repairs, furniture assembly and TV mounting in <a href="#service-areas">eight Iowa cities</a>, including Ankeny, West Des Moines and Waukee.</p>
             <div class="hero-actions"><a class="button button-accent" href="#quote">Request a quote <?= icon('arrow-up-right') ?></a><a class="text-link" href="#services">Explore services <?= icon('arrow-down') ?></a></div>
         </div>
         <div class="hero-visual"><div class="photo-frame photo-frame--hero"><img class="photo-frame__media hero-photo" src="/assets/images/handyman-outdoor.webp" width="1200" height="1200" alt="Handyman in a black work shirt and tool belt, standing outside a sage-green house" fetchpriority="high"></div></div>
@@ -109,7 +120,7 @@ $analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
     </section>
 
     <section id="services" class="section services-section container" aria-labelledby="services-title">
-        <div class="section-heading reveal"><h2 id="services-title">Big plans. Small fixes.<br>We’re here for both.</h2><p>One place for the jobs your home needs. Find your project below, or tell us what you have in mind.</p></div>
+        <div class="section-heading reveal"><h2 id="services-title">Handyman services</h2><p>Have a sticking door, a new bookcase to assemble or a hole in the drywall? Send us one job or your whole list.</p></div>
         <div class="services-layout">
             <div class="service-photo reveal"><div class="photo-frame"><img class="photo-frame__media" src="/assets/images/carpentry.webp" width="900" height="1200" loading="lazy" alt="Craftsperson carefully finishing a natural oak shelf"></div><div class="photo-caption"><span>Good work starts with<br>the little details.</span><?= icon('arrow-up-right') ?></div></div>
             <div class="service-list">
@@ -121,6 +132,19 @@ $analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
                 <?php endforeach; ?>
             </div>
         </div>
+    </section>
+
+    <section id="service-areas" class="section container service-areas" aria-labelledby="areas-title">
+        <div class="section-heading">
+            <h2 id="areas-title">Where we work</h2>
+            <p>We provide handyman services in <?= escape($area ?: 'the Des Moines metro') ?>. Include your ZIP code when you request a quote so we can confirm availability for your address.</p>
+            <a class="text-link" href="#quote">Request a quote <?= icon('arrow-up-right') ?></a>
+        </div>
+        <dl class="area-list">
+            <?php foreach (HANDYMAN_AREAS as $city => $zips): ?>
+            <div><dt><?= escape($city) ?></dt><dd><?= escape(implode(', ', $zips)) ?></dd></div>
+            <?php endforeach; ?>
+        </dl>
     </section>
 
     <section id="approach" class="section approach-section" aria-labelledby="approach-title">
@@ -182,10 +206,11 @@ $analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
                 ['How do I get a quote?', 'Use the project form below. Describe the work and include your ZIP code. We’ll follow up to discuss the details before confirming the scope and cost.'],
                 ['Do I need to supply materials?', 'It depends on the project. Tell us what you already have, and we’ll work out the materials needed before the visit.'],
                 ['What if my project isn’t listed?', 'Tell us about it. We’ll let you know whether it’s a fit. Work that requires a licensed specialist should be handled by the appropriate professional.'],
-                ['What areas do you serve?', $area !== '' ? 'We serve ' . $area . '. Include your ZIP code so we can confirm availability for your address.' : 'Include your ZIP code in the project request so we can confirm whether your home is within our service area.'],
+                ['How do I get a quote to assemble furniture?', 'Include a link to the product or a photo of the box, the number of pieces and the room where you want them assembled.'],
             ]; foreach ($faqs as [$question, $answer]): ?>
             <details class="faq-item reveal"><summary><?= escape($question) ?><span class="detail-toggle"><?= icon('plus') ?></span></summary><p><?= escape($answer) ?></p></details>
             <?php endforeach; ?>
+            <details class="faq-item reveal"><summary>What areas do you serve?<span class="detail-toggle"><?= icon('plus') ?></span></summary><p>We serve eight cities in central Iowa. Check the <a href="#service-areas">handyman service areas and ZIP codes</a> for your home.</p></details>
         </div>
     </section>
 

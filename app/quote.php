@@ -25,10 +25,10 @@ const BEDROOM_COUNTS = ['0' => 'Studio / no bedrooms', '1' => '1', '2' => '2', '
 const BATHROOM_COUNTS = ['0' => '0', '0.5' => '½', '1' => '1', '1.5' => '1½', '2' => '2', '2.5' => '2½', '3' => '3', '3.5' => '3½', '4' => '4', '4.5' => '4½', '5+' => '5 or more'];
 
 $services = [
-    'repairs' => ['General repairs', 'The small fixes that make a big difference.', 'door-open', ['Doors, handles & hinges', 'Caulking & sealing', 'Everyday household fixes']],
+    'repairs' => ['General repairs', 'For a door repair, tell us whether the door sticks, swings open or won’t latch. A photo of the hinges or handle helps.', 'door-open', ['Doors, handles & hinges', 'Caulking & sealing', 'Everyday household fixes']],
     'assembly' => ['Furniture assembly', 'Skip the instructions. Enjoy the finished piece.', 'armchair', ['Flat-pack furniture', 'Shelving & storage', 'Desks, beds & wardrobes']],
     'mounting' => ['Mounting & installation', 'Everything level, secure, and in the right place.', 'frame-corners', ['TV & picture mounting', 'Curtain rods & blinds', 'Mirrors & floating shelves']],
-    'painting' => ['Painting & drywall', 'A fresh start for your walls.', 'paint-roller', ['Interior paint touch-ups', 'Drywall patches', 'Trim & finish painting']],
+    'painting' => ['Painting & drywall', 'For small drywall repairs, send a photo and the approximate size of the hole. Let us know if you have matching paint for the touch-up.', 'paint-roller', ['Interior paint touch-ups', 'Drywall patches', 'Trim & finish painting']],
     'carpentry' => ['Carpentry & finishing', 'Thoughtful details that pull a room together.', 'ruler', ['Trim & molding', 'Shelving & storage solutions', 'Cabinet adjustments']],
     'maintenance' => ['Home maintenance', 'Stay ahead of the little things.', 'toolbox', ['Seasonal maintenance', 'Weatherstripping', 'Home to-do lists']],
 ];

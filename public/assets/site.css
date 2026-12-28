@@ -391,6 +391,13 @@ h3 {
   max-width: 340px;
   margin-block: 25px 30px;
 }
+.hero-description a,
+.faq-item p a {
+  color: var(--focus);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
 .hero-actions {
   display: flex;
   align-items: center;
@@ -593,6 +600,36 @@ details[open] .detail-toggle .ph {
 .service-item summary:hover,
 .faq-item summary:hover {
   color: var(--focus);
+}
+.service-areas {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 6%;
+  border-top: 1px solid var(--line);
+}
+.service-areas .section-heading {
+  margin-bottom: 0;
+}
+.service-areas .text-link {
+  margin-top: 18px;
+}
+.area-list {
+  margin: 0;
+}
+.area-list > div {
+  display: grid;
+  grid-template-columns: 9em 1fr;
+  gap: 16px;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.area-list dt {
+  font-weight: 700;
+}
+.area-list dd {
+  margin: 0;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 .approach-section {
   background: var(--panel);
@@ -1549,6 +1586,15 @@ a.social-icon:active {
   .services-layout {
     grid-template-columns: 1fr;
     gap: 30px;
+  }
+  .service-areas {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .area-list > div {
+    grid-template-columns: 8.5em 1fr;
+    font-size: 15px;
+    gap: 10px;
   }
   .service-photo img {
     height: 310px;

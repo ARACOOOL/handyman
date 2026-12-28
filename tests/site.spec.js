@@ -103,7 +103,7 @@ test("desktop renders complete imagery, two-line hero, and a single-line navigat
   await page.goto("/");
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveTitle(/Lion Home Services/);
-  await expect(page.locator("h1")).toHaveText("Your home.In good hands.");
+  await expect(page.locator("h1")).toHaveText("Your handyman in Des Moines.");
   const layout = await page.evaluate(() => {
     const heading = document.querySelector("h1");
     const cta = document.querySelector(".hero .button").getBoundingClientRect();

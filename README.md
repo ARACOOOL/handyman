@@ -24,7 +24,13 @@ Requests remain in the Docker volume when the container stops. `docker compose d
 cp .env.example .env
 ```
 
-Set `BUSINESS_EMAIL`, `BUSINESS_PHONE`, and `SERVICE_AREA`, then run `docker compose up -d` to load them. Leave values blank to omit them. Setting an email displays the contact address; it does **not** enable outgoing email.
+Set `BUSINESS_EMAIL` and `BUSINESS_PHONE`, then run `docker compose up -d` to load them. Leave values blank to omit them. Setting an email displays the contact address and does not enable outgoing email. The optional `SERVICE_AREA` label defaults to “the Des Moines metro” in the coverage introduction.
+
+### Local search and handyman coverage
+
+Edit `HANDYMAN_AREAS` in `app/seo.php` to change the cities and ZIP codes shown at `/#service-areas` and in the structured data for search engines. Review the homepage wording and search metadata when coverage changes. These areas describe handyman work only. The quote form still accepts other ZIP codes.
+
+The canonical URL identifies `https://lionhs.co/` as the main page even when a service is preselected. Keep it in sync with `public/robots.txt` and `public/sitemap.xml`. After deployment, check both files through the public domain and submit the sitemap in Google Search Console. Run `npm test -- tests/seo.spec.js` against the local app to check coverage and indexing hints.
 
 Set `FACEBOOK_URL` and `INSTAGRAM_URL` to the business's full HTTPS profile URLs, then run `docker compose up -d`. Footer icons link to those profiles in a new tab. With no valid profile URL, the icons remain visible with a "profile link coming soon" label and do not navigate anywhere.
 

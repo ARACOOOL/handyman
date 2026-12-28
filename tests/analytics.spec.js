@@ -22,6 +22,13 @@ test("Google Analytics loads after opt-in and stops after consent is withdrawn",
 
   await settings.click();
   await expect(notice).toBeVisible();
+  await expect(notice.getByRole("heading", { name: "Analytics cookies" })).toBeFocused();
+  await expect(notice.getByText("Current setting: analytics declined.")).toBeVisible();
+  await notice.getByRole("button", { name: "Close settings" }).click();
+  await expect(notice).toBeHidden();
+  await expect(settings).toBeFocused();
+  await settings.click();
+  await expect(notice.getByText("Current setting: analytics declined.")).toBeVisible();
   await notice.getByRole("button", { name: "Allow analytics" }).click();
   await expect.poll(() => tagRequests.length).toBe(1);
   expect(new URL(tagRequests[0]).searchParams.get("id")).toBe(measurementId);
@@ -38,6 +45,7 @@ test("Google Analytics loads after opt-in and stops after consent is withdrawn",
   await expect.poll(() => tagRequests.length).toBe(2);
   await page.evaluate(() => { document.cookie = "_ga=test; Path=/"; });
   await settings.click();
+  await expect(notice.getByText("Current setting: analytics allowed.")).toBeVisible();
   await notice.getByRole("button", { name: "Decline" }).click();
   expect(await page.evaluate((id) => window[`ga-disable-${id}`], measurementId)).toBe(true);
   expect((await page.context().cookies()).some((cookie) => cookie.name === "_ga")).toBe(false);

@@ -9,6 +9,7 @@ function respond(int $status, array $data): never
 {
     global $json;
     if ($json) {
+        unset($data['old']);
         http_response_code($status);
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode($data, JSON_THROW_ON_ERROR);
@@ -18,9 +19,9 @@ function respond(int $status, array $data): never
                 $data['old'][$field] = mb_substr(mb_scrub($value), 0, $field === 'message' ? 3000 : 254);
             }
         }
-        if (isset($data['errors']) && !empty($_FILES['attachments']['tmp_name'])) {
-            foreach ((array) $_FILES['attachments']['tmp_name'] as $path) {
-                if (is_string($path) && $path !== '') $data['reattach'] = true;
+        if (isset($data['errors']) && is_array($_FILES['attachments']['error'] ?? null)) {
+            foreach ($_FILES['attachments']['error'] as $uploadError) {
+                if ($uploadError !== UPLOAD_ERR_NO_FILE) $data['reattach'] = true;
             }
         }
         $_SESSION['flash'] = $data;
@@ -35,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit('Method not allowed');
 }
 if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > QUOTE_POST_LIMIT) {
-    respond(413, ['errors' => ['_form' => 'This request is too large. Keep all images together under 10 MB.']]);
+    respond(413, ['errors' => ['attachments' => 'The server couldn’t accept that upload. ' . quoteUploadSizeError()]]);
 }
 $csrf = is_string($_POST['csrf'] ?? null) ? $_POST['csrf'] : '';
 if (!hash_equals($_SESSION['csrf'], $csrf)) {
@@ -51,8 +52,20 @@ if ($old['website'] !== '') {
 }
 $errors = [];
 if (mb_strlen($old['name']) < 2 || mb_strlen($old['name']) > 100 || !mb_check_encoding($old['name'])) $errors['name'] = 'Enter your name (2-100 characters).';
-if (strlen($old['email']) > 254 || !filter_var($old['email'], FILTER_VALIDATE_EMAIL)) $errors['email'] = 'Enter a valid email address.';
-if ($old['phone'] !== '' && (!preg_match('/^[+0-9() .-]{7,40}$/', $old['phone']) || strlen(preg_replace('/\D/', '', $old['phone'])) < 7)) $errors['phone'] = 'Enter a valid phone number, or leave it blank.';
+$legacyContact = !array_key_exists('contact_method', $_POST);
+$contactMethod = $legacyContact ? 'email' : (is_string($_POST['contact_method']) ? $_POST['contact_method'] : '');
+if (!isset(QUOTE_CONTACT_METHODS[$contactMethod])) {
+    $errors['contact_method'] = 'Choose how you’d like us to contact you.';
+} elseif ($contactMethod === 'email') {
+    if (strlen($old['email']) > 254 || !filter_var($old['email'], FILTER_VALIDATE_EMAIL)) $errors['email'] = 'Enter a valid email address.';
+    if (!$legacyContact) $old['phone'] = '';
+} else {
+    $old['email'] = '';
+}
+if (($contactMethod === 'text' || ($legacyContact && $old['phone'] !== ''))
+    && (!preg_match('/^[+0-9() .-]{7,40}$/D', $old['phone']) || strlen(preg_replace('/\D/', '', $old['phone'])) < 7)) {
+    $errors['phone'] = 'Enter a valid phone number.';
+}
 if (!preg_match('/^\d{5}(-\d{4})?$/', $old['zip'])) $errors['zip'] = 'Enter a 5-digit ZIP code.';
 $addons = $_POST['addons'] ?? [];
 $old['addons'] = [];
@@ -61,6 +74,7 @@ if (!array_key_exists('work_type', $_POST) && $old['service'] !== '') $old['work
 if ($old['work_type'] === 'cleaning') {
     $old['cleaning_type'] = is_string($_POST['cleaning_type'] ?? null) ? trim($_POST['cleaning_type']) : '';
     if (!isset(CLEANING_TYPES[$old['cleaning_type']])) $errors['cleaning_type'] = 'Choose a cleaning type.';
+    $old += cleaningDetails($_POST, $old['cleaning_type'], $errors);
     $frequencyGroup = CLEANING_FREQUENCY_GROUPS[$old['cleaning_type']] ?? null;
     if ($frequencyGroup !== null) {
         $frequency = $_POST['cleaning_frequency'][$frequencyGroup] ?? null;
@@ -94,7 +108,13 @@ try {
 } catch (InvalidArgumentException $error) {
     $errors['attachments'] = $error->getMessage();
 }
-if ($errors) respond(422, ['errors' => $errors, 'old' => $old]);
+$submitted = $old + ['contact_method' => $contactMethod];
+if ($errors) respond(422, ['errors' => $errors, 'old' => $submitted]);
+try {
+    $uploads = quotePrepareUploads($uploads);
+} catch (InvalidArgumentException $error) {
+    respond(422, ['errors' => ['attachments' => $error->getMessage()], 'old' => $submitted]);
+}
 
 // A single append-only file keeps requests outside the public document root.
 // The lock covers duplicate detection, per-client throttling, and the write.
@@ -111,10 +131,15 @@ try {
     chmod($directory . '/requests.jsonl', 0600);
     $client = hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? '') . session_id());
     $attachments = array_map(static function (array $upload): array {
-        unset($upload['path']);
+        unset($upload['path'], $upload['heif'], $upload['original_hash']);
         return $upload;
     }, $uploads);
-    $fingerprint = hash('sha256', $csrf . json_encode([$old, $attachments], JSON_THROW_ON_ERROR));
+    // Email keeps its original fingerprint so retries across the release remain duplicates.
+    $fingerprintData = $contactMethod === 'email' ? $old : $submitted;
+    $fingerprintPhotos = array_map(static fn (array $upload, array $attachment): array =>
+        isset($upload['original_hash']) ? ['heif' => $upload['original_hash']] : $attachment,
+        $uploads, $attachments);
+    $fingerprint = hash('sha256', $csrf . json_encode([$fingerprintData, $fingerprintPhotos], JSON_THROW_ON_ERROR));
     $recent = 0;
     while (($line = fgets($handle)) !== false) {
         $record = json_decode($line, true);
@@ -129,7 +154,7 @@ try {
     if ($recent >= 5) {
         flock($handle, LOCK_UN);
         fclose($handle);
-        respond(429, ['errors' => ['_form' => 'You’ve sent several requests. Please wait an hour before sending another.'], 'old' => $old]);
+        respond(429, ['errors' => ['_form' => 'You’ve sent several requests. Please wait an hour before sending another.'], 'old' => $submitted]);
     }
     $reference = 'LHS-' . strtoupper(bin2hex(random_bytes(4)));
     if ($uploads) {
@@ -138,12 +163,15 @@ try {
         $uploadDirectory = $path;
         foreach ($uploads as $upload) {
             $path = $uploadDirectory . '/' . $upload['filename'];
-            if (!move_uploaded_file($upload['path'], $path)) throw new RuntimeException('Cannot save image');
             $savedFiles[] = $path;
+            $saved = $upload['heif']
+                ? rename($upload['path'], $path)
+                : move_uploaded_file($upload['path'], $path);
+            if (!$saved) throw new RuntimeException('Cannot save image');
             if (!chmod($path, 0600)) throw new RuntimeException('Cannot set image permissions');
         }
     }
-    $project = $old;
+    $project = $submitted;
     unset($project['website']);
     $record = [
         'reference' => $reference,
@@ -167,9 +195,11 @@ try {
     $handle = false;
     respond(201, $confirmation + ['reference' => $reference]);
 } catch (Throwable $error) {
-    foreach ($savedFiles as $path) unlink($path);
+    foreach ($savedFiles as $path) {
+        if (is_file($path)) unlink($path);
+    }
     if ($uploadDirectory !== null) rmdir($uploadDirectory);
     if (is_resource($handle)) { flock($handle, LOCK_UN); fclose($handle); }
     error_log('Project request storage failed: ' . $error->getMessage());
-    respond(503, ['errors' => ['_form' => 'We couldn’t save your request right now. Please try again shortly.'], 'old' => $old]);
+    respond(503, ['errors' => ['_form' => 'We couldn’t save your request right now. Please try again shortly.'], 'old' => $submitted]);
 }

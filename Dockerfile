@@ -1,6 +1,9 @@
 FROM php:8.5-apache
 
-RUN a2enmod headers \
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libheif-examples libheif-plugin-libde265 \
+    && rm -rf /var/lib/apt/lists/* \
+    && a2enmod headers \
     && printf 'ServerTokens Prod\nServerSignature Off\n' > /etc/apache2/conf-available/security.conf \
     && mkdir -p /var/lib/lion/requests \
     && chown -R www-data:www-data /var/lib/lion

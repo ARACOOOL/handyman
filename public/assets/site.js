@@ -36,25 +36,30 @@
   });
 
   const menuButton = document.querySelector(".menu-toggle");
+  if (!menuButton) return;
   const navigation = document.querySelector("#navigation");
   const closeMenu = () => {
     navigation.classList.remove("is-open");
     menuButton.setAttribute("aria-expanded", "false");
     menuButton.setAttribute("aria-label", "Open navigation");
   };
-  menuButton.addEventListener("click", () => {
+  menuButton.addEventListener("click", (event) => {
     const open = navigation.classList.toggle("is-open");
     menuButton.setAttribute("aria-expanded", String(open));
     menuButton.setAttribute(
       "aria-label",
       `${open ? "Close" : "Open"} navigation`,
     );
+    if (open && event.detail === 0) navigation.querySelector("a").focus();
   });
   navigation
     .querySelectorAll("a")
     .forEach((link) => link.addEventListener("click", closeMenu));
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") closeMenu();
+    if (event.key !== "Escape" || !navigation.classList.contains("is-open")) return;
+    const restoreFocus = navigation.contains(document.activeElement);
+    closeMenu();
+    if (restoreFocus) menuButton.focus();
   });
   matchMedia("(min-width: 768px)").addEventListener("change", closeMenu);
 
@@ -152,6 +157,29 @@
   const cleaningType = form.elements.cleaning_type;
   const frequencyField = form.querySelector(".cleaning-frequency-field");
   const frequencyOptions = [...frequencyField.querySelectorAll("[data-frequency-options]")];
+  const clearFieldError = (field) => {
+    field.removeAttribute("aria-invalid");
+    form.querySelector(`#${field.id || field.name}-error`).textContent = "";
+  };
+  const contactMethod = form.elements.contact_method;
+  const contactFields = { email: form.elements.email, text: form.elements.phone };
+  const syncContactFields = () => {
+    if (!contactMethod.value) contactMethod.value = "email";
+    Object.entries(contactFields).forEach(([method, field]) => {
+      const active = method === contactMethod.value;
+      field.disabled = !active;
+      field.required = active;
+      if (!active) clearFieldError(field);
+    });
+  };
+  contactFields.email.type = "email";
+  contactMethod.addEventListener("change", () => {
+    clearFieldError(contactMethod);
+    syncContactFields();
+  });
+  for (const field of Object.values(contactFields)) {
+    field.addEventListener("input", () => clearFieldError(field));
+  }
   const zip = form.elements.zip;
   const zipStatus = form.querySelector("#zip-warning");
   const serviceZips = new Set(zipStatus.dataset.serviceZips.split(" "));
@@ -176,11 +204,28 @@
     }
     if (reset || !group) form.querySelector("#cleaning_frequency-error").textContent = "";
   };
+  const cleaningDetails = [...form.querySelectorAll("[data-cleaning-detail]")];
+  const rentalTimes = form.querySelector("[data-rental-times]");
+  const syncCleaningDetails = () => {
+    const cleaning = workType.value === "cleaning";
+    const rental = cleaning && cleaningType.value === "vacation-rental";
+    rentalTimes.hidden = !rental;
+    for (const field of cleaningDetails) {
+      field.disabled = rentalTimes.contains(field) ? !rental : !cleaning;
+      if (!field.disabled) continue;
+      if (field.type === "checkbox") field.checked = false;
+      else field.value = "";
+      clearFieldError(field);
+    }
+  };
+  for (const field of cleaningDetails) {
+    field.addEventListener("change", () => clearFieldError(field));
+  }
   const drafts = {};
   let activeWork = workType.value;
   const draftFields = [...form.elements].filter((field) =>
     field.name && !["csrf", "website", "work_type", "cleaning_type"].includes(field.name)
-      && !field.name.startsWith("cleaning_frequency["),
+      && !field.name.startsWith("cleaning_frequency[") && !field.hasAttribute("data-cleaning-detail"),
   );
   const saveDraft = () => draftFields.map((field) => {
     if (field.type === "file") return [...field.files];
@@ -209,7 +254,9 @@
     });
     if (workType.value !== "cleaning") cleaningType.value = "";
     syncFrequency();
+    syncCleaningDetails();
     syncZipWarning();
+    syncContactFields();
     const handyman = workType.value === "handyman";
     form.elements.message.required = handyman;
     form.elements.message.minLength = handyman ? 10 : 0;
@@ -224,6 +271,7 @@
       }
       activeWork = workType.value;
       clearErrors();
+      refreshUploadError();
     }
     syncWorkFields();
   };
@@ -273,6 +321,8 @@
   const setError = (field, message) => {
     const error = document.getElementById(`${field}-error`);
     if (error) {
+      const disclosure = error.closest("details");
+      if (disclosure) disclosure.open = true;
       error.textContent = message;
       [...form.elements].filter((input) => !input.disabled && (
         input.name === field || input.name.startsWith(`${field}[`)
@@ -287,10 +337,10 @@
   const uploadError = () => {
     const files = [...attachments.files];
     if (files.length > Number(attachments.dataset.maxFiles)) {
-      return `Choose up to ${attachments.dataset.maxFiles} images.`;
+      return `Choose up to ${attachments.dataset.maxFiles} photos.`;
     }
     if (files.reduce((total, file) => total + file.size, 0) > Number(attachments.dataset.maxBytes)) {
-      return "Keep all images together under 10 MB.";
+      return `Choose photos that total ${Number(attachments.dataset.maxBytes) / 1_000_000} MB or less.`;
     }
     return "";
   };
@@ -300,6 +350,7 @@
       cleaningType.removeAttribute("aria-invalid");
     }
     syncFrequency({ reset: true });
+    syncCleaningDetails();
   };
   cleaningType.addEventListener("change", updateCleaningType);
   for (const options of frequencyOptions) {
@@ -311,12 +362,12 @@
       }
     });
   }
-  attachments.addEventListener("change", () => {
+  function refreshUploadError() {
     const message = uploadError();
-    form.querySelector("#attachments-error").textContent = "";
-    attachments.removeAttribute("aria-invalid");
+    clearFieldError(attachments);
     if (message) setError("attachments", message);
-  });
+  }
+  attachments.addEventListener("change", refreshUploadError);
   const clearErrors = () => {
     formError.hidden = true;
     form
@@ -350,11 +401,9 @@
         : {};
       if (data.csrf) form.elements.csrf.value = data.csrf;
       if (!response.ok) {
-        const errors = data.errors || {
-          _form: response.status === 413
-            ? "The upload was too large for the server. Try again with smaller images."
-            : "Something went wrong. Please try again.",
-        };
+        const errors = data.errors || (response.status === 413
+          ? { attachments: "The server couldn’t accept that upload. Try fewer or smaller photos. Your details are still here." }
+          : { _form: "Something went wrong. Please try again." });
         Object.entries(errors).forEach(([field, message]) => setError(field, message));
         (form.querySelector('[aria-invalid="true"]:not(:disabled)') || formError).focus();
         return;
@@ -396,4 +445,96 @@
       clearErrors();
       form.querySelector('[name="work_type"]').focus();
     });
+})();
+
+(() => {
+  const gallery = document.querySelector("#our-work");
+  const viewer = document.querySelector("#work-viewer");
+  if (!gallery || typeof viewer?.showModal !== "function") return;
+
+  const title = viewer.querySelector("h2");
+  const body = viewer.querySelector(".work-viewer-body");
+  const status = viewer.querySelector(".work-viewer-status");
+  const zoom = viewer.querySelector(".work-zoom");
+  const zoomTip = viewer.querySelector(".work-zoom-tip");
+  const fullSize = viewer.querySelector(".work-viewer-actions a");
+  let opener;
+  let photo;
+
+  const setZoom = (active) => {
+    zoom.setAttribute("aria-pressed", String(active));
+    photo.classList.toggle("is-zoomed", active);
+    zoomTip.hidden = !active;
+    if (active) {
+      body.tabIndex = 0;
+      body.setAttribute("role", "region");
+      body.setAttribute("aria-label", "Scrollable photo");
+    } else {
+      body.removeAttribute("tabindex");
+      body.removeAttribute("role");
+      body.removeAttribute("aria-label");
+      body.scrollTop = 0;
+      body.scrollLeft = 0;
+    }
+  };
+
+  gallery.addEventListener("click", (event) => {
+    const link = event.target.closest(".work-photo");
+    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey ||
+        event.ctrlKey || event.shiftKey || event.altKey) return;
+
+    opener = link;
+    const thumbnail = link.querySelector("img");
+    const previewSource = thumbnail.currentSrc || thumbnail.src;
+    const image = new Image();
+    image.className = "work-viewer-image";
+    image.alt = thumbnail.alt;
+    image.hidden = true;
+    photo?.remove();
+    photo = image;
+    image.addEventListener("load", () => {
+      if (!viewer.open || photo !== image) return;
+      image.hidden = false;
+      status.textContent = image.src === fullSize.href ? "" : "Showing a smaller photo. The full-size image could not load.";
+      zoom.disabled = false;
+    });
+    image.addEventListener("error", () => {
+      if (!viewer.open || photo !== image) return;
+      if (previewSource && image.src !== previewSource) {
+        image.src = previewSource;
+        return;
+      }
+      status.textContent = "The photo could not load. Open the full-size photo to try again.";
+    });
+    title.textContent = link.querySelector("[data-work-caption]").textContent;
+    fullSize.href = link.href;
+    zoom.disabled = true;
+    setZoom(false);
+    status.textContent = "Loading photo…";
+    viewer.showModal();
+    status.before(image);
+    image.src = link.href;
+    event.preventDefault();
+  });
+  zoom.addEventListener("click", (event) => {
+    const active = zoom.getAttribute("aria-pressed") !== "true";
+    setZoom(active);
+    if (active && event.detail === 0) body.focus({ preventScroll: true });
+  });
+  viewer.querySelector(".work-viewer-header button").addEventListener("click", () => viewer.close());
+  viewer.addEventListener("click", (event) => {
+    if (event.target !== viewer) return;
+    const bounds = viewer.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right ||
+        event.clientY < bounds.top || event.clientY > bounds.bottom) {
+      viewer.close();
+    }
+  });
+  viewer.addEventListener("close", () => {
+    if (viewer.open) return;
+    photo?.remove();
+    photo?.removeAttribute("src");
+    photo = undefined;
+    opener?.focus({ preventScroll: true });
+  });
 })();

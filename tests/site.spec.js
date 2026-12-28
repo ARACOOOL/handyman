@@ -312,6 +312,7 @@ test("cleaning and handyman keep separate quote drafts", async ({ page }) => {
   await cleaningType.selectOption("deep");
   await form.getByLabel("Bedrooms").selectOption("2");
   await form.getByLabel("Bathrooms").selectOption("1");
+  await form.locator(".cleaning-extras summary").click();
   await form.getByLabel("Laundry").check();
   await form.getByLabel("Anything else").fill("Cleaning notes");
   await form.getByLabel("Your name").fill("Cleaning customer");
@@ -359,6 +360,7 @@ test("quote dialog and footer share cleaning selections, notes, and files", asyn
   await dialog.getByLabel("What type of cleaning do you need?").selectOption("deep");
   await dialog.getByLabel("Bedrooms").selectOption("0");
   await dialog.getByLabel("Bathrooms").selectOption("1.5");
+  await dialog.locator(".cleaning-extras summary").click();
   const extras = dialog.getByRole("group", { name: "Cleaning extras" });
   await expect(extras.locator("label")).toHaveText([
     "Laundry",
@@ -550,6 +552,81 @@ test("cleaning validates both counts, allowed extras, image contents, count, and
   expect((await response.json()).errors.attachments).toContain("10 MB");
 });
 
+test("cleaning details clear when their service no longer applies", async ({ page }) => {
+  await page.goto("/?cleaning=vacation-rental#quote");
+  const form = page.locator("#quote-form");
+  const type = form.locator("#cleaning_type");
+  const size = form.getByLabel("Home size");
+  const date = form.getByLabel("Preferred cleaning date");
+  const flexible = form.getByLabel("I can be flexible on the date");
+  const checkout = form.getByLabel("Guest check-out time");
+  const checkin = form.getByLabel("Guest check-in time");
+  await size.fill("1800");
+  await date.fill("2027-03-02");
+  await flexible.check();
+  await checkout.fill("10:00");
+  await checkin.fill("15:00");
+  await type.selectOption("move-out");
+  await expect(checkout).toBeHidden();
+  await expect(checkout).toBeDisabled();
+  await expect(checkout).toHaveValue("");
+  await expect(checkin).toHaveValue("");
+  await expect(size).toHaveValue("1800");
+  await type.selectOption("vacation-rental");
+  await expect(checkin).toBeVisible();
+  await expect(checkin).toBeEnabled();
+  await expect(checkin).toHaveValue("");
+  await checkin.fill("15:00");
+  await form.getByRole("radio", { name: "Handyman" }).check();
+  await expect(size).toBeHidden();
+  await expect(date).toBeDisabled();
+  await expect(flexible).toBeDisabled();
+  expect(await form.evaluate((element) => [...new FormData(element).keys()])).not.toContain("home_square_feet");
+  expect(await form.evaluate((element) => [...new FormData(element).keys()])).not.toContain("rental_checkin_time");
+  await form.getByRole("radio", { name: "Cleaning" }).check();
+  await type.selectOption("vacation-rental");
+  await expect(size).toHaveValue("");
+  await expect(date).toHaveValue("");
+  await expect(flexible).not.toBeChecked();
+  await expect(checkin).toHaveValue("");
+});
+
+test("the server validates applicable cleaning details and discards unrelated values", async ({ page }) => {
+  await page.goto("/");
+  const csrf = await page.locator('[name="csrf"]').inputValue();
+  const fields = new FormData();
+  for (const [name, value] of Object.entries({
+    csrf, work_type: "cleaning", cleaning_type: "vacation-rental", bedrooms: "2", bathrooms: "1",
+    "cleaning_frequency[rental]": "one-time", name: "Website QA details", email: "qa@example.com", zip: "50263",
+    consent: "1", home_square_feet: "2.5", preferred_cleaning_date: "2027-02-29", cleaning_date_flexible: "maybe",
+    rental_checkout_time: "24:00", rental_checkin_time: "15:60",
+  })) fields.set(name, value);
+  const post = () => page.request.post("/request.php", {
+    headers: { Accept: "application/json" },
+    multipart: fields,
+  });
+  const optional = ["home_square_feet", "preferred_cleaning_date", "cleaning_date_flexible", "rental_checkout_time", "rental_checkin_time"];
+  let response = await post();
+  expect(response.status()).toBe(422);
+  expect(Object.keys((await response.json()).errors)).toEqual(optional);
+
+  fields.set("cleaning_type", "move-out");
+  response = await post();
+  expect(response.status()).toBe(422);
+  expect(Object.keys((await response.json()).errors)).toEqual(optional.slice(0, 3));
+
+  fields.set("work_type", "handyman");
+  fields.set("service", "repairs");
+  fields.set("message", "Synthetic check for irrelevant cleaning fields");
+  response = await post();
+  expect(response.status()).toBe(201);
+  const { reference } = await response.json();
+  for (const field of optional) fields.delete(field);
+  response = await post();
+  expect(response.status()).toBe(200);
+  expect((await response.json()).reference).toBe(reference);
+});
+
 test("without JavaScript a cleaning request keeps its details after validation", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
@@ -565,6 +642,12 @@ test("without JavaScript a cleaning request keeps its details after validation",
   const frequency = form.getByRole("combobox", { name: "How often do you need cleaning?" });
   await frequency.selectOption("after-each-guest");
   await form.getByLabel("Bedrooms").selectOption("0");
+  await form.getByLabel("Home size").fill("1800");
+  await form.getByLabel("Preferred cleaning date").fill("2027-03-02");
+  await form.getByLabel("I can be flexible on the date").check();
+  await form.getByLabel("Guest check-out time").fill("10:00");
+  await form.getByLabel("Guest check-in time").fill("15:00");
+  await form.locator(".cleaning-extras summary").click();
   await form.getByLabel("Baseboard cleaning").check();
   await form.getByLabel("Your name").fill("Website QA cleaning no JS");
   await form.getByLabel("Email address").fill("qa@example.com");
@@ -574,15 +657,28 @@ test("without JavaScript a cleaning request keeps its details after validation",
   const submit = form.getByRole("button", { name: "Request a quote" });
   await submit.click();
   await expect(form.locator("#bathrooms-error")).toHaveText("Choose the number of bathrooms.");
-  await expect(form.locator("#attachments-help")).toContainText("Please select your images again.");
+  await expect(form.locator("#attachments-help")).toContainText("Please select your photos again.");
   await expect(form.getByRole("radio", { name: "Cleaning" })).toBeChecked();
   await expect(cleaningType).toHaveValue("vacation-rental");
   await expect(frequency).toHaveValue("after-each-guest");
   await expect(form.getByLabel("Bedrooms")).toHaveValue("0");
+  await expect(form.getByLabel("Home size")).toHaveValue("1800");
+  await expect(form.getByLabel("Preferred cleaning date")).toHaveValue("2027-03-02");
+  await expect(form.getByLabel("I can be flexible on the date")).toBeChecked();
+  await expect(form.getByLabel("Guest check-out time")).toHaveValue("10:00");
+  await expect(form.getByLabel("Guest check-in time")).toHaveValue("15:00");
   await expect(form.getByLabel("Baseboard cleaning")).toBeChecked();
   await expect(form.getByLabel("Your name")).toHaveValue("Website QA cleaning no JS");
 
   await form.getByLabel("Bathrooms").selectOption("0.5");
+  await form.getByLabel("Photos or screenshots").setInputFiles({
+    name: "corrupt.heic", mimeType: "image/heic", buffer: Buffer.from("Not an image"),
+  });
+  await submit.click();
+  await expect(form.locator("#attachments-error")).toContainText("Choose a readable");
+  await expect(form.getByLabel("Bathrooms")).toHaveValue("0.5");
+  await expect(form.getByLabel("Baseboard cleaning")).toBeChecked();
+  await expect(form.locator('[name="consent"]')).toBeChecked();
   await form.getByLabel("Photos or screenshots").setInputFiles(quoteFile("kitchen.png"));
   await submit.click();
   await expect(page.locator("#form-success")).toBeVisible();

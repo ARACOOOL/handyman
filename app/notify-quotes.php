@@ -8,15 +8,19 @@ function quoteEmail(array $record, array $services, string $from, string $to): a
     $project = $record['project'];
     $reference = $record['reference'];
     $work = ucfirst($project['work_type']);
+    $method = QUOTE_CONTACT_METHODS[$project['contact_method'] ?? 'email'] ?? QUOTE_CONTACT_METHODS['email'];
+    $address = $project['email'] ?? '';
+    $phone = $project['phone'] ?? '';
     $lines = [
         'Reference: ' . $reference,
         'Received: ' . $record['created_at'],
         'Work type: ' . $work,
         'Name: ' . $project['name'],
-        'Email: ' . $project['email'],
-        'Phone: ' . $project['phone'],
-        'ZIP code: ' . $project['zip'],
+        'Preferred contact method: ' . $method,
     ];
+    if ($address !== '') $lines[] = 'Email: ' . $address;
+    if ($phone !== '') $lines[] = 'Phone: ' . $phone;
+    $lines[] = 'ZIP code: ' . $project['zip'];
     if ($project['work_type'] === 'cleaning') {
         $cleaningType = CLEANING_TYPES[$project['cleaning_type'] ?? ''] ?? null;
         if ($cleaningType !== null) $lines[] = 'Cleaning Type: ' . $cleaningType;
@@ -25,6 +29,21 @@ function quoteEmail(array $record, array $services, string $from, string $to): a
         if ($frequencyLabel !== null) $lines[] = 'Cleaning Frequency: ' . $frequencyLabel;
         $lines[] = 'Bedrooms: ' . (BEDROOM_COUNTS[$project['bedrooms']] ?? $project['bedrooms']);
         $lines[] = 'Bathrooms: ' . (BATHROOM_COUNTS[$project['bathrooms']] ?? $project['bathrooms']);
+        if (!empty($project['home_square_feet'])) {
+            $lines[] = 'Approximate home size: ' . number_format((int) $project['home_square_feet']) . ' sq. ft.';
+        }
+        if (!empty($project['preferred_cleaning_date'])) {
+            $date = new DateTimeImmutable($project['preferred_cleaning_date']);
+            $lines[] = 'Preferred cleaning date: ' . $date->format('F j, Y');
+        }
+        if (($project['cleaning_date_flexible'] ?? '') === '1') $lines[] = 'Cleaning date is flexible: Yes';
+        if (($project['cleaning_type'] ?? '') === 'vacation-rental') {
+            foreach (['rental_checkout_time' => 'Check-out time', 'rental_checkin_time' => 'Check-in time'] as $field => $label) {
+                if (empty($project[$field])) continue;
+                $time = DateTimeImmutable::createFromFormat('!H:i', $project[$field]);
+                if ($time !== false) $lines[] = $label . ': ' . $time->format('g:i A');
+            }
+        }
         $addons = array_map(static fn (string $key): string => CLEANING_ADDONS[$key] ?? $key, $project['addons']);
         $lines[] = 'Cleaning extras: ' . ($addons ? implode(', ', $addons) : 'None selected');
     } else {
@@ -33,23 +52,25 @@ function quoteEmail(array $record, array $services, string $from, string $to): a
     $lines[] = "\nMessage:\n" . ($project['message'] !== '' ? $project['message'] : 'No message provided.');
 
     $files = [];
+    $remaining = QUOTE_MAX_STORED_BYTES;
     foreach ($record['attachments'] as $attachment) {
         $filename = $attachment['filename'];
         if (!preg_match('/^image-[1-5]\.(jpg|png|webp)$/D', $filename)) throw new RuntimeException('Invalid attachment name');
-        $file = @file_get_contents(quoteStorage() . '/' . $reference . '/' . $filename, false, null, 0, QUOTE_UPLOAD_LIMIT + 1);
-        if ($file === false || hash('sha256', $file) !== $attachment['sha256']) {
+        $file = @file_get_contents(quoteStorage() . '/' . $reference . '/' . $filename, false, null, 0, $remaining + 1);
+        if ($file === false || strlen($file) > $remaining || hash('sha256', $file) !== $attachment['sha256']) {
             throw new RuntimeException('Attachment is missing or changed');
         }
+        $remaining -= strlen($file);
         $files[] = ['filename' => $filename, 'content' => base64_encode($file)];
     }
 
     $email = [
         'from' => 'Lion Home Services <' . $from . '>',
         'to' => [$to],
-        'reply_to' => $project['email'],
         'subject' => $work . ' quote request ' . $reference,
         'text' => implode("\n", $lines),
     ];
+    if ($address !== '') $email['reply_to'] = $address;
     if ($files) $email['attachments'] = $files;
     return $email;
 }
@@ -59,7 +80,7 @@ function sendQuoteEmail(array $email, string $reference, string $apiKey): string
     $request = curl_init('https://api.resend.com/emails');
     curl_setopt_array($request, [
         CURLOPT_POST => true,
-        CURLOPT_POSTFIELDS => json_encode($email, JSON_THROW_ON_ERROR),
+        CURLOPT_POSTFIELDS => json_encode($email, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES),
         CURLOPT_HTTPHEADER => [
             'Authorization: Bearer ' . $apiKey,
             'Content-Type: application/json',

@@ -1,20 +1,39 @@
 <?php
+require dirname(__DIR__) . '/app/seo.php';
+
+// REQUEST_URI remains "/" when Apache serves index.php as the directory index.
+if (in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)
+    && explode('?', $_SERVER['REQUEST_URI'], 2)[0] === '/index.php') {
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    header('Location: /' . ($query === '' ? '' : '?' . $query), true, 301);
+    exit;
+}
+
 require dirname(__DIR__) . '/app/bootstrap.php';
 require dirname(__DIR__) . '/app/quote.php';
-require dirname(__DIR__) . '/app/seo.php';
-$email = getenv('BUSINESS_EMAIL') ?: '';
-$phone = getenv('BUSINESS_PHONE') ?: '';
+$email = trim(getenv('BUSINESS_EMAIL') ?: '') ?: 'levhomeservices@gmail.com';
+$phone = trim(getenv('BUSINESS_PHONE') ?: '') ?: '(515) 822-6776';
+$phoneTarget = preg_replace('/[^+0-9]/', '', $phone);
+if (preg_match('/^[0-9]{10}$/D', $phoneTarget)) $phoneTarget = '+1' . $phoneTarget;
+$contactLinks = [
+    ['Call us', 'phone', 'tel:' . $phoneTarget],
+    ['Text us', 'chat-circle-text', 'sms:' . $phoneTarget],
+    [$email, 'envelope', 'mailto:' . $email],
+];
 $area = getenv('SERVICE_AREA') ?: '';
 $thumbtackProfile = 'https://www.thumbtack.com/ia/waukee/furniture-assembly/lion-home-services/service/592235481551003652';
 $thumbtackReviewsUrl = $thumbtackProfile . '#ServicePageReviewsSection';
+$facebookUrl = (string) getenv('FACEBOOK_URL');
+$instagramUrl = (string) getenv('INSTAGRAM_URL');
 $socialProfiles = [
-    ['Facebook', 'facebook-logo', getenv('FACEBOOK_URL') ?: '', 'facebook.com'],
-    ['Instagram', 'instagram-logo', getenv('INSTAGRAM_URL') ?: '', 'instagram.com'],
+    ['Facebook', 'facebook-logo', $facebookUrl === '' ? 'https://www.facebook.com/lion.home.ia' : $facebookUrl, 'facebook.com'],
+    ['Instagram', 'instagram-logo', $instagramUrl === '' ? 'https://www.instagram.com/lion.home.ia/' : $instagramUrl, 'instagram.com'],
 ];
 $flash = $_SESSION['flash'] ?? null;
 unset($_SESSION['flash']);
 $old = $flash['old'] ?? [];
 $errors = $flash['errors'] ?? [];
+$contactMethod = $old['contact_method'] ?? 'email';
 $linkedService = $_GET['service'] ?? '';
 if (!is_string($linkedService) || !isset($services[$linkedService])) $linkedService = '';
 $linkedCleaningType = $_GET['cleaning'] ?? '';
@@ -40,9 +59,16 @@ $analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
     <meta property="og:title" content="<?= escape(HOME_TITLE) ?>">
     <meta property="og:description" content="<?= escape(HOME_DESCRIPTION) ?>">
     <meta property="og:url" content="<?= escape(HOME_URL) ?>">
-    <meta property="og:image" content="<?= escape(HOME_URL) ?>assets/images/handyman-outdoor.webp">
-    <meta property="og:image:alt" content="Handyman in a black work shirt and tool belt outside a sage-green house">
-    <script type="application/ld+json"><?= handymanSchema($thumbtackProfile, $phone, $email) ?></script>
+    <meta property="og:image" content="<?= escape(HOME_SOCIAL_IMAGE) ?>">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="1200">
+    <meta property="og:image:alt" content="<?= escape(HOME_SOCIAL_IMAGE_ALT) ?>">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="<?= escape(HOME_TITLE) ?>">
+    <meta name="twitter:description" content="<?= escape(HOME_DESCRIPTION) ?>">
+    <meta name="twitter:image" content="<?= escape(HOME_SOCIAL_IMAGE) ?>">
+    <meta name="twitter:image:alt" content="<?= escape(HOME_SOCIAL_IMAGE_ALT) ?>">
+    <script type="application/ld+json"><?= homeSchema($thumbtackProfile, $phone, $email) ?></script>
     <meta name="theme-color" content="#f6f7f4">
     <link rel="icon" href="/assets/images/lion-home-services-icon.png" type="image/png" sizes="64x64">
     <link rel="preload" href="/assets/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -61,7 +87,7 @@ $analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
     <div class="container nav-wrap">
         <a class="brand" href="/" aria-label="Lion Home Services home"><img src="/assets/images/lion-home-services-logo.webp" width="492" height="144" alt=""></a>
         <nav id="navigation" class="navigation" aria-label="Main navigation">
-            <a href="#services">Our services</a><a href="#approach">The Lion approach</a><a href="#questions">FAQs</a>
+            <a href="#services">Our services</a><a href="#our-work">Our Work</a><a href="#approach">The Lion approach</a><a href="#questions">FAQs</a>
         </nav>
         <div class="nav-actions">
             <button class="icon-button theme-toggle" type="button" aria-label="Switch to dark mode"><?= icon('moon') ?></button>
@@ -69,14 +95,20 @@ $analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
             <button class="icon-button menu-toggle" type="button" aria-label="Open navigation" aria-controls="navigation" aria-expanded="false"><?= icon('list') ?></button>
         </div>
     </div>
+    <div class="container direct-contact header-contact" role="group" aria-label="Contact Lion Home Services">
+        <?php foreach ($contactLinks as [$label, $glyph, $href]): ?>
+            <a href="<?= escape($href) ?>"><?= icon($glyph) ?><?= escape($label) ?></a>
+        <?php endforeach; ?>
+    </div>
 </header>
 <?php if ($analyticsEnabled): ?>
 <aside id="analytics-notice" aria-labelledby="analytics-title" data-measurement-id="<?= escape($analyticsId) ?>" hidden>
     <div class="container analytics-notice-inner">
-        <div><h2 id="analytics-title">Analytics cookies</h2><p>Allow Google Analytics to help us understand how people use this site. You can change your choice in Cookie settings.</p></div>
+        <div><h2 id="analytics-title" tabindex="-1">Analytics cookies</h2><p>Allow Google Analytics to help us understand how people use this site. You can change your choice in Cookie settings.</p><p id="analytics-current-choice" hidden></p></div>
         <div class="analytics-actions">
             <button class="button button-outline" type="button" id="analytics-decline">Decline</button>
             <button class="button button-dark" type="button" id="analytics-allow">Allow analytics</button>
+            <button class="button button-outline" type="button" id="analytics-cancel" hidden>Close settings</button>
         </div>
     </div>
 </aside>
@@ -100,28 +132,18 @@ $analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
         </ul>
     </section>
 
-    <section id="stats" class="stats-section container" aria-labelledby="stats-title">
-        <div class="stats-shell reveal">
-            <h2 id="stats-title">Good work, from the start.</h2>
-            <?php // The first three business figures were supplied by the owner. ?>
-            <dl class="stats-list">
-                <div class="stat">
-                    <dt>Happy Customers<span class="stat-note">Trusted by local homeowners</span></dt>
-                    <dd>20<span class="stat-unit">+</span></dd>
-                </div>
-                <div class="stat">
-                    <dt>Average Small Repair<span class="stat-note">Quick and professional service</span></dt>
-                    <dd><span class="stat-unit">~</span>25 <span class="stat-unit">min</span></dd>
-                </div>
-                <div class="stat">
-                    <dt>Owner-Operated<span class="stat-note">Personal attention on every job</span></dt>
-                    <dd>100<span class="stat-unit">%</span></dd>
-                </div>
-                <div class="stat">
-                    <dt>Thumbtack Rating<span class="stat-note">Based on 13 reviews</span></dt>
-                    <dd aria-label="4.9 out of 5 stars">4.9 <?= icon('star', 'stat-rating-icon') ?></dd>
-                </div>
-            </dl>
+    <section id="stats" class="trust-section container" aria-labelledby="trust-title">
+        <div class="trust-shell reveal">
+            <div class="trust-intro">
+                <h2 id="trust-title">A local family team</h2>
+                <p>We help homeowners in Waukee and the Des Moines metro with handyman work and residential cleaning.</p>
+                <a class="text-link" href="#our-work">See our work <?= icon('arrow-down') ?></a>
+            </div>
+            <div class="trust-reviews">
+                <a class="text-link" href="<?= escape($thumbtackReviewsUrl) ?>" target="_blank" rel="noopener noreferrer" aria-label="View our rating and reviews on Thumbtack (opens in a new tab)">Reviews on Thumbtack <?= icon('arrow-up-right') ?></a>
+                <p><strong>4.9 out of 5</strong> from 16 reviews</p>
+                <p class="trust-date">As of <time datetime="2026-12-28">December 28, 2026</time></p>
+            </div>
         </div>
     </section>
 
@@ -149,6 +171,59 @@ $analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
                 <?php endforeach; ?>
                 </div>
             </div>
+        </div>
+    </section>
+
+
+    <section id="our-work" class="section container work-gallery" aria-labelledby="work-title">
+        <div class="section-heading">
+            <h2 id="work-title">Our Work</h2>
+            <p>See finished furniture assemblies and a bathroom deep clean before and after.</p>
+            <nav class="work-gallery-nav" aria-label="Work categories">
+                <a class="text-link" href="#work-handyman">Handyman <?= icon('arrow-down') ?></a>
+                <a class="text-link" href="#work-cleaning">Cleaning <?= icon('arrow-down') ?></a>
+            </nav>
+        </div>
+        <?php
+        $workPhotos = [
+            'Handyman' => [
+                ['fireplace', 'LED Fireplace TV Stand Assembly', 'Black TV stand with a built-in electric fireplace and multicolored lighting', 360],
+                ['sofa', 'Sectional Sofa and Ottoman Assembly', 'Blue sectional sofa with a matching tufted ottoman', 360],
+                ['dresser', 'Dresser Assembly', 'White dresser with three drawers pulled open', 360],
+                ['island', 'Kitchen Island and Bar Table Assembly', 'Wood kitchen island with an adjoining bar table and white tops', 360],
+                ['sideboard', 'Sideboard Cabinet Assembly', 'White sideboard cabinet with a dark wood top and black handles', 640],
+            ],
+            'Cleaning' => [
+                ['bathroom', 'Bathroom Deep Cleaning: Before & After', 'Side-by-side photos of a toilet with visible stains before cleaning and a clean bowl and seat afterward', 600],
+            ],
+        ];
+        ?>
+        <div class="work-gallery-layout">
+            <?php foreach ($workPhotos as $category => $photos): ?>
+                <div class="work-gallery-group" id="work-<?= strtolower($category) ?>">
+                    <h3><?= escape($category) ?></h3>
+                    <ul class="work-gallery-grid">
+                        <?php foreach ($photos as [$name, $caption, $description, $height]):
+                            $photo = '/assets/images/our-work/' . $name;
+                        ?>
+                            <li>
+                                <a class="work-photo" href="<?= escape($photo) ?>-1440.webp" aria-label="View photo: <?= escape($caption) ?>">
+                                    <span class="photo-frame work-photo-frame<?= $category === 'Cleaning' ? ' work-photo-frame--comparison' : '' ?>">
+                                        <img class="photo-frame__media" src="<?= escape($photo) ?>-480.webp"
+                                            srcset="<?= escape($photo) ?>-480.webp 480w, <?= escape($photo) ?>-960.webp 960w"
+                                            sizes="(min-width: 1392px) 416px, (min-width: 1024px) 31vw, (min-width: 600px) 46vw, 94vw"
+                                            width="480" height="<?= $height ?>" alt="<?= escape($description) ?>" loading="lazy" decoding="async">
+                                    </span>
+                                    <span class="work-photo-label">
+                                        <span data-work-caption><?= escape($caption) ?></span>
+                                        <?= icon('magnifying-glass-plus') ?>
+                                    </span>
+                                </a>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                </div>
+            <?php endforeach; ?>
         </div>
     </section>
 
@@ -217,28 +292,68 @@ $analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
     </section>
 
     <section id="questions" class="section faq-section container" aria-labelledby="faq-title">
-        <div class="faq-heading reveal"><h2 id="faq-title">A few things<br>you might be wondering.</h2><p>Good questions make for a good start.</p></div>
-        <div class="faq-list">
-            <?php $faqs = [
+        <?php
+        $faqGroups = [
+            'faq-handyman' => ['Handyman', [
+                ['How much does handyman work cost?', 'Depending on the job, we charge by the hour or agree on a fixed price. Describe the work and include your ZIP code when you request a quote. We’ll discuss the details before confirming the work and cost.', '#quote', 'Request a quote'],
+                ['Who provides the tools and materials?', 'We bring our tools and equipment. We’ll agree with you in advance on any repair materials needed and who will provide them.'],
                 ['Can I bundle several small jobs?', 'Absolutely. Include your to-do list in the request, and we can discuss tackling several jobs during one visit.'],
-                ['How do I get a quote?', 'Use the project form below. Describe the work and include your ZIP code. We’ll follow up to discuss the details before confirming the scope and cost.'],
-                ['Do I need to supply materials?', 'It depends on the project. Tell us what you already have, and we’ll work out the materials needed before the visit.'],
                 ['What if my project isn’t listed?', 'Tell us about it. We’ll let you know whether it’s a fit. Work that requires a licensed specialist should be handled by the appropriate professional.'],
                 ['How do I get a quote to assemble furniture?', 'Include a link to the product or a photo of the box, the number of pieces and the room where you want them assembled.'],
-            ]; foreach ($faqs as [$question, $answer]): ?>
-            <details class="faq-item reveal"><summary><?= escape($question) ?><span class="detail-toggle"><?= icon('plus') ?></span></summary><p><?= escape($answer) ?></p></details>
+            ]],
+            'faq-cleaning' => ['Cleaning', [
+                ['What’s the difference between the cleaning options?', [
+                    ['Standard Cleaning', 'Routine upkeep.'],
+                    ['Deep Cleaning', 'A more thorough clean.'],
+                    ['Move-Out Cleaning', 'Cleaning for when you’re moving out.'],
+                    ['Vacation Rental Cleaning', 'Get the property ready for the next guests.'],
+                ]],
+                ['Can I request cleaning extras?', 'Yes. We agree on extras separately, such as cleaning inside the refrigerator or oven, or cleaning interior windows.'],
+                ['How much does cleaning cost?', 'We estimate each job based on the size and condition of the home and the type of cleaning. We may arrange a visit first if we need to see the space before giving you a quote.', '#quote', 'Request a quote'],
+                ['Do I need to supply cleaning products or equipment?', 'We bring our own cleaning products and equipment.'],
+            ]],
+            'faq-booking' => ['Booking and payment', [
+                ['When is my visit confirmed?', 'Start by requesting a quote. We confirm your visit once we agree on the price, date, and time.'],
+                ['When do I pay?', 'Payment is due after the work is complete. For some large projects, we may agree on an advance payment with you beforehand.'],
+                ['Can I reschedule or cancel my visit?', 'Please let us know 2–3 days ahead if you can. If something changes unexpectedly or on short notice, contact us as soon as possible. We don’t currently charge an automatic rescheduling or cancellation fee.'],
+                ['What areas do you serve?', "We serve {$serviceCities}. You can still request a quote if your ZIP code is outside our listed area. We’ll confirm whether we can serve your address.", '#service-areas', 'See the ZIP codes we serve'],
+            ]],
+        ];
+        ?>
+        <div class="faq-heading reveal">
+            <h2 id="faq-title">Frequently asked questions</h2>
+            <nav class="faq-topic-links" aria-label="FAQ topics">
+                <?php foreach ($faqGroups as $groupId => [$heading]): ?>
+                    <a class="text-link" href="#<?= $groupId ?>"><?= escape($heading) ?> <?= icon('arrow-down') ?></a>
+                <?php endforeach; ?>
+            </nav>
+        </div>
+        <div class="faq-list">
+            <?php foreach ($faqGroups as $groupId => [$heading, $faqs]): ?>
+                <div class="faq-group" id="<?= $groupId ?>">
+                    <h3><?= escape($heading) ?></h3>
+                    <?php foreach ($faqs as $faq): [$question, $answer] = $faq; ?>
+                        <details class="faq-item reveal">
+                            <summary><?= escape($question) ?><span class="detail-toggle"><?= icon('plus') ?></span></summary>
+                            <?php if (is_array($answer)): ?>
+                                <dl class="faq-answer faq-cleaning-options">
+                                    <?php foreach ($answer as [$type, $description]): ?>
+                                        <div><dt><?= escape($type) ?></dt><dd><?= escape($description) ?></dd></div>
+                                    <?php endforeach; ?>
+                                </dl>
+                            <?php else: ?>
+                                <p class="faq-answer"><?= escape($answer) ?><?php if (isset($faq[2])): ?> <a href="<?= escape($faq[2]) ?>"><?= escape($faq[3]) ?></a><?php endif; ?></p>
+                            <?php endif; ?>
+                        </details>
+                    <?php endforeach; ?>
+                </div>
             <?php endforeach; ?>
-            <details class="faq-item reveal">
-                <summary>What areas do you serve?<span class="detail-toggle"><?= icon('plus') ?></span></summary>
-                <p>We serve <?= escape($serviceCities) ?>. You can still request a quote if your ZIP code is outside our listed area. We’ll confirm whether we can serve your address. <a href="#service-areas">See the ZIP codes we serve</a>.</p>
-            </details>
         </div>
     </section>
 
     <section id="quote" class="section quote-section" aria-labelledby="quote-title">
         <div class="container quote-grid">
             <div class="quote-copy reveal"><p class="eyebrow">Let’s get it off your list</p><h2 id="quote-title">What can we<br>take care of?</h2><p>Tell us a little about your project. We’ll work out the next steps together.</p><div class="quote-note"><?= icon('notepad') ?><p>Not sure exactly what you need?<br>Start with what you’d like to change.</p></div>
-                <?php if ($email !== '' || $phone !== ''): ?><div class="contact-details"><?php if ($email !== ''): ?><a href="mailto:<?= escape($email) ?>"><?= escape($email) ?></a><?php endif; ?><?php if ($phone !== ''): ?><a href="tel:<?= escape(preg_replace('/[^+0-9]/', '', $phone)) ?>"><?= escape($phone) ?></a><?php endif; ?></div><?php endif; ?>
             </div>
             <div class="quote-form-wrap" id="quote-form-home">
               <div id="quote-content">
@@ -305,9 +420,33 @@ $analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
                                 <span class="field-error" id="<?= $field ?>-error"><?= escape($errors[$field] ?? '') ?></span>
                             </div>
                             <?php endforeach; ?>
-                            <fieldset class="quote-fields field-wide" aria-describedby="addons-error">
-                                <legend>Cleaning extras <span class="quote-optional">(optional)</span></legend>
-                                <div class="addon-choices">
+                            <div class="field cleaning-schedule-field">
+                                <label for="home_square_feet">Home size (sq. ft.) <span class="quote-optional">(optional)</span></label>
+                                <input id="home_square_feet" name="home_square_feet" type="text" inputmode="numeric" maxlength="11" placeholder="e.g. 1,500" data-cleaning-detail value="<?= escape($old['home_square_feet'] ?? '') ?>" aria-describedby="home_square_feet-error" <?= isset($errors['home_square_feet']) ? 'aria-invalid="true"' : '' ?>>
+                                <span class="field-error" id="home_square_feet-error"><?= escape($errors['home_square_feet'] ?? '') ?></span>
+                            </div>
+                            <div class="field cleaning-date-field cleaning-schedule-field">
+                                <label for="preferred_cleaning_date">Preferred cleaning date <span class="quote-optional">(optional)</span></label>
+                                <input id="preferred_cleaning_date" name="preferred_cleaning_date" type="date" data-cleaning-detail value="<?= escape($old['preferred_cleaning_date'] ?? '') ?>" aria-describedby="preferred_cleaning_date-error" <?= isset($errors['preferred_cleaning_date']) ? 'aria-invalid="true"' : '' ?>>
+                                <span class="field-error" id="preferred_cleaning_date-error"><?= escape($errors['preferred_cleaning_date'] ?? '') ?></span>
+                                <label class="addon-choice">
+                                    <input type="checkbox" name="cleaning_date_flexible" value="1" data-cleaning-detail aria-describedby="cleaning_date_flexible-error" <?= ($old['cleaning_date_flexible'] ?? '') === '1' ? 'checked' : '' ?> <?= isset($errors['cleaning_date_flexible']) ? 'aria-invalid="true"' : '' ?>>
+                                    <span>I can be flexible on the date</span>
+                                </label>
+                                <span class="field-error" id="cleaning_date_flexible-error"><?= escape($errors['cleaning_date_flexible'] ?? '') ?></span>
+                            </div>
+                            <div class="form-grid field-wide" data-rental-times>
+                                <?php foreach (['rental_checkout_time' => 'Guest check-out time', 'rental_checkin_time' => 'Guest check-in time'] as $field => $label): ?>
+                                <div class="field">
+                                    <label for="<?= $field ?>"><?= $label ?> <span class="quote-optional">(optional)</span></label>
+                                    <input id="<?= $field ?>" name="<?= $field ?>" type="time" data-cleaning-detail value="<?= escape($old[$field] ?? '') ?>" aria-describedby="<?= $field ?>-error" <?= isset($errors[$field]) ? 'aria-invalid="true"' : '' ?>>
+                                    <span class="field-error" id="<?= $field ?>-error"><?= escape($errors[$field] ?? '') ?></span>
+                                </div>
+                                <?php endforeach; ?>
+                            </div>
+                            <details class="cleaning-extras field-wide" <?= !empty($old['addons']) || isset($errors['addons']) ? 'open' : '' ?>>
+                                <summary><span><span id="cleaning-extras-title">Cleaning extras</span> <span class="quote-optional">(optional)</span></span><?= icon('caret-down') ?></summary>
+                                <div class="addon-choices" role="group" aria-labelledby="cleaning-extras-title" aria-describedby="addons-error">
                                     <?php foreach (CLEANING_ADDONS as $key => $label): ?>
                                     <label class="addon-choice">
                                         <input type="checkbox" name="addons[]" value="<?= $key ?>" <?= in_array($key, $old['addons'] ?? [], true) ? 'checked' : '' ?> <?= isset($errors['addons']) ? 'aria-invalid="true"' : '' ?>>
@@ -316,27 +455,42 @@ $analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
                                     <?php endforeach; ?>
                                 </div>
                                 <span class="field-error" id="addons-error"><?= escape($errors['addons'] ?? '') ?></span>
-                            </fieldset>
+                            </details>
                             </div>
                         </fieldset>
                         <div class="field field-wide" data-work-fields="handyman"><label for="service">Handyman service</label><select id="service" name="service" data-required aria-describedby="service-error" <?= isset($errors['service']) ? 'aria-invalid="true"' : '' ?>><option value="">Choose a service</option><?php foreach ($services as $key => $service): ?><option value="<?= $key ?>" <?= $selectedService === $key ? 'selected' : '' ?>><?= escape($service[0]) ?></option><?php endforeach; ?><option value="other" <?= $selectedService === 'other' ? 'selected' : '' ?>>A few things / something else</option></select><span class="field-error" id="service-error"><?= escape($errors['service'] ?? '') ?></span></div>
                         <div class="field field-wide"><label for="message">Anything else we should know? <span id="message-optional" class="quote-optional">(optional for cleaning)</span></label><textarea id="message" name="message" rows="3" maxlength="3000" aria-describedby="message-error" <?= isset($errors['message']) ? 'aria-invalid="true"' : '' ?>><?= escape($old['message'] ?? '') ?></textarea><span class="field-error" id="message-error"><?= escape($errors['message'] ?? '') ?></span></div>
                         <div class="field field-wide">
                             <label for="attachments">Photos or screenshots <span class="quote-optional">(optional)</span></label>
-                            <input id="attachments" name="attachments[]" type="file" accept="<?= escape(implode(',', array_keys(QUOTE_IMAGE_TYPES))) ?>" multiple data-max-files="<?= QUOTE_UPLOAD_COUNT ?>" data-max-bytes="<?= QUOTE_UPLOAD_LIMIT ?>" aria-describedby="attachments-help attachments-error" <?= isset($errors['attachments']) ? 'aria-invalid="true"' : '' ?>>
-                            <p class="quote-help" id="attachments-help">Up to <?= QUOTE_UPLOAD_COUNT ?> JPG, PNG, or WebP images, 10 MB total.<?php if (!empty($flash['reattach'])): ?> Please select your images again.<?php endif; ?></p>
-                            <span class="field-error" id="attachments-error"><?= escape($errors['attachments'] ?? '') ?></span>
+                            <input id="attachments" name="attachments[]" type="file" accept="<?= escape(implode(',', [...array_keys(QUOTE_IMAGE_TYPES), ...QUOTE_HEIF_TYPES, '.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif'])) ?>" multiple data-max-files="<?= QUOTE_UPLOAD_COUNT ?>" data-max-bytes="<?= quoteUploadMegabytes() * 1_000_000 ?>" aria-describedby="attachments-help attachments-error" <?= isset($errors['attachments']) ? 'aria-invalid="true"' : '' ?>>
+                            <p class="quote-help" id="attachments-help">Up to <?= QUOTE_UPLOAD_COUNT ?> photos, <?= quoteUploadMegabytes() ?> MB total. JPG, PNG, WebP, HEIC, or HEIF.<?php if (!empty($flash['reattach'])): ?> Your details are still here. Please select your photos again.<?php endif; ?></p>
+                            <span class="field-error" id="attachments-error" aria-live="polite"><?= escape($errors['attachments'] ?? '') ?></span>
                         </div>
                         <h3 class="quote-contact-title field-wide">Contact details</h3>
-                    <?php foreach ([['name', 'Your name', 'text', 'name', 'Your full name'], ['email', 'Email address', 'email', 'email', 'you@example.com'], ['phone', 'Phone number', 'tel', 'tel', '(555) 000-0000']] as [$field, $label, $type, $autocomplete, $placeholder]): ?>
-                        <div class="field">
-                            <label for="<?= $field ?>"><?= $label ?><?php if ($field === 'phone'): ?> <span class="quote-optional">(optional)</span><?php endif; ?></label>
-                            <input id="<?= $field ?>" name="<?= $field ?>" type="<?= $type ?>" autocomplete="<?= $autocomplete ?>" placeholder="<?= $placeholder ?>" value="<?= escape($old[$field] ?? '') ?>" maxlength="<?= $field === 'email' ? '254' : '100' ?>" <?= $field !== 'phone' ? 'required' : '' ?> aria-describedby="<?= $field ?>-error" <?= isset($errors[$field]) ? 'aria-invalid="true"' : '' ?>>
-                            <span class="field-error" id="<?= $field ?>-error"><?= escape($errors[$field] ?? '') ?></span>
+                        <div class="field quote-contact-field">
+                            <label for="name">Your name</label>
+                            <input id="name" name="name" type="text" autocomplete="name" placeholder="Your full name" value="<?= escape($old['name'] ?? '') ?>" maxlength="100" required aria-describedby="name-error" <?= isset($errors['name']) ? 'aria-invalid="true"' : '' ?>>
+                            <span class="field-error" id="name-error"><?= escape($errors['name'] ?? '') ?></span>
                         </div>
-                    <?php endforeach; ?>
+                        <div class="field quote-contact-field">
+                            <label for="contact_method">Preferred contact method</label>
+                            <select id="contact_method" name="contact_method" required aria-describedby="contact_method-error" <?= isset($errors['contact_method']) ? 'aria-invalid="true"' : '' ?>>
+                                <?php foreach (QUOTE_CONTACT_METHODS as $method => $label): ?>
+                                    <option value="<?= $method ?>" <?= $contactMethod === $method ? 'selected' : '' ?>><?= $label ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <span class="field-error" id="contact_method-error"><?= escape($errors['contact_method'] ?? '') ?></span>
+                        </div>
+                        <?php foreach ([['email', 'Email address', 'text', 'email', 'you@example.com', 254], ['phone', 'Phone number', 'tel', 'tel', '(555) 000-0000', 40]] as [$field, $label, $type, $inputMode, $placeholder, $maxLength]): ?>
+                            <div class="field field-wide" data-contact-field="<?= $field ?>">
+                                <label for="<?= $field ?>"><?= $label ?></label>
+                                <input id="<?= $field ?>" name="<?= $field ?>" type="<?= $type ?>" inputmode="<?= $inputMode ?>" autocomplete="<?= $inputMode ?>" placeholder="<?= $placeholder ?>" value="<?= escape($old[$field] ?? '') ?>" maxlength="<?= $maxLength ?>" aria-describedby="<?= $field ?>-error" <?= isset($errors[$field]) ? 'aria-invalid="true"' : '' ?>>
+                                <span class="field-error" id="<?= $field ?>-error"><?= escape($errors[$field] ?? '') ?></span>
+                            </div>
+                        <?php endforeach; ?>
                     </div>
                     <label class="consent"><input type="checkbox" name="consent" value="1" required <?= ($old['consent'] ?? '') === '1' ? 'checked' : '' ?> aria-describedby="consent-error"><span>You may contact me about this request. My details will only be used to respond to my project.</span></label><span class="field-error" id="consent-error"><?= escape($errors['consent'] ?? '') ?></span>
+                    <p class="quote-privacy"><a href="/privacy.php" target="_blank" rel="noopener">Privacy Policy (opens in a new tab)</a></p>
                     <button class="button button-dark form-submit" type="submit"><span>Request a quote</span><?= icon('arrow-up-right') ?></button>
                     <p class="form-footnote">No commitment. Just a conversation about your home.</p>
                 </form>
@@ -345,6 +499,20 @@ $analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
         </div>
     </section>
 </main>
+<dialog id="work-viewer" aria-labelledby="work-viewer-title">
+    <div class="work-viewer-header">
+        <h2 id="work-viewer-title"></h2>
+        <button class="icon-button" type="button" aria-label="Close photo" autofocus><?= icon('x') ?></button>
+    </div>
+    <div class="work-viewer-body">
+        <p class="work-viewer-status" role="status"></p>
+    </div>
+    <div class="work-viewer-actions">
+        <button class="button button-outline work-zoom" type="button" aria-pressed="false" disabled>Zoom photo</button>
+        <a class="text-link" href="#our-work" target="_blank" rel="noopener noreferrer" aria-label="Open full-size photo (opens in a new tab)">Open full-size photo <?= icon('arrow-up-right') ?></a>
+        <p class="work-zoom-tip" hidden>Swipe, scroll, or use the arrow keys to see more.</p>
+    </div>
+</dialog>
 <dialog id="quote-dialog" aria-labelledby="quote-dialog-title">
     <div class="quote-dialog-header"><h2 id="quote-dialog-title" tabindex="-1">Request a quote</h2><button class="icon-button" id="quote-dialog-close" type="button" aria-label="Close quote form"><?= icon('x') ?></button></div>
     <div id="quote-dialog-body" class="quote-dialog-body"></div>
@@ -358,13 +526,18 @@ $analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
             $validProfile = filter_var($url, FILTER_VALIDATE_URL) && parse_url($url, PHP_URL_SCHEME) === 'https' && ($host === $domain || str_ends_with($host, '.' . $domain));
         ?>
             <?php if ($validProfile): ?>
-            <a class="social-icon" href="<?= escape($url) ?>" target="_blank" rel="noopener noreferrer" aria-label="Lion Home Services on <?= $platform ?> (opens in a new tab)" title="<?= $platform ?>"><?= icon($glyph) ?></a>
+            <a class="social-icon" href="<?= escape($url) ?>" target="_blank" rel="noopener noreferrer" aria-label="Lion Home Services on <?= $platform ?> (opens in a new tab)"><?= icon($glyph) ?><span><?= $platform ?></span><?= icon('arrow-up-right') ?></a>
             <?php else: ?>
-            <span class="social-icon social-icon--pending" role="img" aria-label="<?= $platform ?> profile link coming soon" title="<?= $platform ?> profile link coming soon"><?= icon($glyph) ?></span>
+            <span class="social-icon--pending"><?= $platform ?> profile unavailable</span>
             <?php endif; ?>
         <?php endforeach; ?>
     </div>
-    <span>&copy; <?= date('Y') ?> Lion Home Services<?php if ($analyticsEnabled): ?><br><button id="analytics-settings" type="button" aria-controls="analytics-notice" hidden>Cookie settings</button><?php endif; ?></span>
+    <span id="site-privacy-controls">&copy; <?= date('Y') ?> Lion Home Services<br><a href="/privacy.php">Privacy Policy</a><?php if ($analyticsEnabled): ?><br><button id="analytics-settings" type="button" aria-controls="analytics-notice" hidden>Cookie settings</button><?php endif; ?></span>
+    <div class="direct-contact footer-contact" role="group" aria-label="Contact Lion Home Services">
+        <?php foreach ($contactLinks as [$label, $glyph, $href]): ?>
+            <a href="<?= escape($href) ?>"><?= icon($glyph) ?><?= escape($label) ?></a>
+        <?php endforeach; ?>
+    </div>
 </footer>
 </body>
 </html>

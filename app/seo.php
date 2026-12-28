@@ -2,8 +2,10 @@
 declare(strict_types=1);
 
 const HOME_URL = 'https://lionhs.co/';
-const HOME_TITLE = 'Handyman in Des Moines & Ankeny, IA | Lion Home Services';
-const HOME_DESCRIPTION = 'Need a handyman in Des Moines, Ankeny, West Des Moines or Waukee? Request a quote for small home repairs, drywall repair, TV mounting or furniture assembly.';
+const HOME_TITLE = 'Handyman & Residential Cleaning in Waukee & the Des Moines Metro | Lion Home Services';
+const HOME_DESCRIPTION = 'Lion Home Services offers small home repairs, regular cleaning, and one-time cleanups in Waukee and the Des Moines metro. Request a quote.';
+const HOME_SOCIAL_IMAGE = HOME_URL . 'assets/images/handyman-outdoor.webp';
+const HOME_SOCIAL_IMAGE_ALT = 'Handyman in a black work shirt and tool belt outside a sage-green house';
 
 // Owner-supplied handyman coverage. This is not a restriction on quote requests.
 const HANDYMAN_AREAS = [
@@ -17,7 +19,7 @@ const HANDYMAN_AREAS = [
     'West Des Moines' => ['50265', '50266'],
 ];
 
-function handymanSchema(string $profile, string $phone, string $email): string
+function homeSchema(string $profile, string $phone, string $email): string
 {
     $areas = [];
     foreach (HANDYMAN_AREAS as $city => $zips) {
@@ -29,27 +31,45 @@ function handymanSchema(string $profile, string $phone, string $email): string
         ];
     }
 
-    $service = [
+    $businessId = HOME_URL . '#business';
+    $serviceArea = 'Waukee and the Des Moines metro, Iowa';
+    $schema = [
         '@context' => 'https://schema.org',
-        '@type' => 'Service',
-        '@id' => HOME_URL . '#services',
-        'name' => 'Handyman services in the Des Moines area',
-        'serviceType' => 'Handyman',
-        'url' => HOME_URL,
-        'description' => HOME_DESCRIPTION,
-        'image' => HOME_URL . 'assets/images/handyman-outdoor.webp',
-        'provider' => array_filter([
-            '@type' => 'Organization',
-            '@id' => HOME_URL . '#business',
-            'name' => 'Lion Home Services',
-            'url' => HOME_URL,
-            'logo' => HOME_URL . 'assets/images/lion-home-services-logo.webp',
-            'sameAs' => $profile,
-            'telephone' => $phone,
-            'email' => $email,
-        ]),
-        'areaServed' => $areas,
+        '@graph' => [
+            array_filter([
+                '@type' => 'Organization',
+                '@id' => $businessId,
+                'name' => 'Lion Home Services',
+                'url' => HOME_URL,
+                'logo' => HOME_URL . 'assets/images/lion-home-services-logo.webp',
+                'areaServed' => $serviceArea,
+                'sameAs' => $profile,
+                'telephone' => $phone,
+                'email' => $email,
+            ]),
+            [
+                '@type' => 'Service',
+                '@id' => HOME_URL . '#handyman',
+                'name' => 'Handyman Services',
+                'serviceType' => 'Handyman',
+                'url' => HOME_URL . '#services',
+                'description' => 'Small home repairs, drywall repair, TV mounting, and furniture assembly.',
+                'image' => HOME_SOCIAL_IMAGE,
+                'provider' => ['@id' => $businessId],
+                'areaServed' => $areas,
+            ],
+            [
+                '@type' => 'Service',
+                '@id' => HOME_URL . '#residential-cleaning',
+                'name' => 'Residential Cleaning',
+                'serviceType' => 'Residential Cleaning',
+                'url' => HOME_URL . '#services',
+                'description' => 'Standard cleaning, deep cleaning, move-out cleaning, and vacation rental cleaning.',
+                'provider' => ['@id' => $businessId],
+                'areaServed' => $serviceArea,
+            ],
+        ],
     ];
 
-    return json_encode($service, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
+    return json_encode($schema, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
 }

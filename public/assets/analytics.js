@@ -1,7 +1,10 @@
 (() => {
   const notice = document.querySelector("#analytics-notice");
   const settings = document.querySelector("#analytics-settings");
+  const noticeTitle = document.querySelector("#analytics-title");
+  const currentChoice = document.querySelector("#analytics-current-choice");
   const allow = document.querySelector("#analytics-allow");
+  const cancel = document.querySelector("#analytics-cancel");
   const decline = document.querySelector("#analytics-decline");
   const id = notice.dataset.measurementId;
   const preferenceKey = "lion-analytics-consent";
@@ -13,6 +16,7 @@
   };
   let loaded = false;
   let editing = false;
+  let savedPreference;
 
   function startAnalytics() {
     window[disableKey] = false;
@@ -42,6 +46,8 @@
   }
 
   function applyPreference(preference) {
+    savedPreference = preference;
+    currentChoice.hidden = true;
     notice.hidden = true;
     if (preference === "allow") {
       startAnalytics();
@@ -55,13 +61,17 @@
     }
   }
 
+  function closeEditor() {
+    editing = false;
+    notice.hidden = true;
+    cancel.hidden = true;
+    settings.focus();
+  }
+
   function choose(preference) {
     try { localStorage.setItem(preferenceKey, preference); } catch {}
     applyPreference(preference);
-    if (editing) {
-      editing = false;
-      settings.focus();
-    }
+    if (editing) closeEditor();
   }
 
   settings.hidden = false;
@@ -71,8 +81,17 @@
   else notice.hidden = false;
   settings.addEventListener("click", () => {
     editing = true;
+    cancel.hidden = false;
+    currentChoice.hidden = !savedPreference;
+    currentChoice.textContent = savedPreference === "allow"
+      ? "Current setting: analytics allowed."
+      : "Current setting: analytics declined.";
     notice.hidden = false;
-    allow.focus();
+    noticeTitle.focus();
+  });
+  cancel.addEventListener("click", closeEditor);
+  notice.addEventListener("keydown", (event) => {
+    if (editing && event.key === "Escape") closeEditor();
   });
   allow.addEventListener("click", () => choose("allow"));
   decline.addEventListener("click", () => choose("decline"));

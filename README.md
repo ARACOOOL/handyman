@@ -24,15 +24,15 @@ Requests remain in the Docker volume when the container stops. `docker compose d
 cp .env.example .env
 ```
 
-Set `BUSINESS_EMAIL` and `BUSINESS_PHONE`, then run `docker compose up -d` to load them. Leave values blank to omit them. Setting an email displays the contact address and does not enable outgoing email. The optional `SERVICE_AREA` label defaults to “Waukee and the Des Moines metro” in the coverage introduction.
+The header and footer offer Call us, Text us, and email links. Set `BUSINESS_EMAIL` or `BUSINESS_PHONE` and run `docker compose up -d` to use custom public contact details. Blank values use the Lion Home Services defaults. The public email link opens the visitor’s email app. The optional `SERVICE_AREA` label defaults to “Waukee and the Des Moines metro” in the coverage introduction.
 
-### Local search and handyman coverage
+### Local search and service coverage
 
-Edit `HANDYMAN_AREAS` in `app/seo.php` to change the cities and ZIP codes shown at `/#service-areas` and in the structured data for search engines. Review the homepage wording and search metadata when coverage changes. The quote form uses the same ZIP list for its coverage advisory. Other ZIP codes can still be submitted and require manual coverage confirmation.
+Edit `HANDYMAN_AREAS` in `app/seo.php` to change the cities and ZIP codes shown at `/#service-areas` and in the handyman service data for search engines. The residential cleaning service data describes coverage for Waukee and the Des Moines metro. Review the homepage wording and search metadata when coverage changes. The quote form uses the same ZIP list for its coverage advisory. Other ZIP codes can still be submitted and require manual coverage confirmation.
 
-The canonical URL identifies `https://lionhs.co/` as the main page even when a service is preselected. Keep it in sync with `public/robots.txt` and `public/sitemap.xml`. After deployment, check both files through the public domain and submit the sitemap in Google Search Console. Run `npm test -- tests/seo.spec.js` against the local app to check coverage and indexing hints.
+The canonical URL identifies `https://lionhs.co/` as the main page even when a service is preselected. Direct GET and HEAD requests to `/index.php` redirect to `/` and keep their query string so quote links preserve their selection. When configuring the public proxy, redirect both HTTP and HTTPS requests for `www.lionhs.co` permanently to `https://lionhs.co` while preserving their path and query string. Keep the public URLs in sync with `public/robots.txt` and `public/sitemap.xml`. The sitemap includes the homepage and Privacy Policy. After deployment, check both files through the public domain and submit the sitemap in Google Search Console. Run `npm test -- tests/seo.spec.js` against the local app to check coverage and indexing hints.
 
-Set `FACEBOOK_URL` and `INSTAGRAM_URL` to the business's full HTTPS profile URLs, then run `docker compose up -d`. Footer icons link to those profiles in a new tab. With no valid profile URL, the icons remain visible with a "profile link coming soon" label and do not navigate anywhere.
+By default, the footer opens the official Lion Home Services Facebook and Instagram profiles in a new tab. To use different profiles, set `FACEBOOK_URL` or `INSTAGRAM_URL` to a full HTTPS URL on the matching platform, then run `docker compose up -d`. Leave the settings blank to use the defaults. An invalid override shows the platform as unavailable.
 
 The testimonial carousel in `public/index.php` summarizes five reviews Thumbtack marks as “Hired on Thumbtack.” It links to the original reviews and displays the public reviewer names and individual star ratings. The carousel supports arrow buttons, keyboard navigation, and native touch scrolling. It respects reduced motion and remains scrollable without JavaScript.
 
@@ -51,12 +51,16 @@ The running Compose setup mounts `public/` and `app/`, so edits appear when you 
 - Light and dark themes, following the system preference until manually changed.
 - Expandable service details and FAQs.
 - One quote form at the bottom of the page, also opened in a dialog by the quote buttons. Handyman and residential cleaning links preselect the matching service or cleaning type.
-- Cleaning requests collect a required cleaning type, bedroom and bathroom counts, optional extras, and notes. Standard, Deep, and Vacation Rental Cleaning also require a frequency. The quote email includes the type and applicable frequency. Both cleaning and handyman requests accept up to five JPG, PNG, or WebP images with a combined limit of 10 MB.
-- With JavaScript enabled, cleaning and handyman requests keep separate drafts while the page is open, including contact details and selected photos. Switching back restores that service's entries. Switching to handyman clears the cleaning type.
+- Cleaning requests collect a required cleaning type, bedroom and bathroom counts, optional home size, preferred date, date flexibility, extras, and notes. Vacation Rental Cleaning also accepts optional check-out and check-in times. Standard, Deep, and Vacation Rental Cleaning also require a frequency. The quote email includes the type, applicable frequency, and any optional home size or scheduling details supplied. Both cleaning and handyman requests accept up to five JPG, PNG, WebP, HEIC, or HEIF images with a combined default limit of 10 MB. The server converts HEIC and HEIF photos to JPEG before saving.
+- Customers choose Email or Text message and provide the matching contact detail. Email is selected initially.
+- With JavaScript enabled, cleaning and handyman requests keep separate drafts while the page is open, including contact details and selected photos. Switching back restores that service's entries. Switching to handyman clears the cleaning type, home size, and scheduling details. Switching away from Vacation Rental Cleaning clears the rental times.
 - Server-side validation, session CSRF protection, consent checkbox, honeypot, per-session throttling, and duplicate detection.
 - Persistent quote requests with a reference number, clear success/error states, and protection against losing form details after a network failure.
 - Form submission and service disclosures also work without JavaScript.
 - Self-hosted Manrope fonts, Phosphor icons, and optimized WebP images. Optional Google Analytics loads after a visitor allows analytics cookies.
+
+The public Privacy Policy is served at `/privacy.php` and linked from the quote form and homepage footer. Review its copy if the quote fields, storage, notification provider, or analytics settings change.
+
 
 ## Google Analytics
 
@@ -84,9 +88,9 @@ The app can send new requests through the [Resend Email API](https://resend.com/
 
 Run `docker compose up -d` to apply the settings. Submit a test quote with images and check the inbox, attachments, and reply address. The recipient is private and independent of the website’s public `BUSINESS_EMAIL`.
 
-The notifications service checks for saved requests about once a minute. Customers receive a reference as soon as the site saves the request and images. The business notification goes out separately and uses the customer’s address for replies. If the provider is unavailable, delivery is retried. Check `docker compose logs notifications` for acceptance or pending status. Provider acceptance can be checked against actual delivery in the Resend dashboard. Requests received before a recipient was configured are available in storage for manual follow-up.
+The notifications service checks for saved requests about once a minute. Customers receive a reference as soon as the site saves the request and images. The business notification lists the customer’s preferred contact method. Email requests include a reply address. Text message requests include the customer’s phone number so the business can text them directly. If the provider is unavailable, delivery is retried. Check `docker compose logs notifications` for acceptance or pending status. Provider acceptance can be checked against actual delivery in the Resend dashboard. Requests received before a recipient was configured are available in storage for manual follow-up.
 
-The initial services are suggestions, not verified business capabilities. The hero uses a single AI-edited outdoor portrait based on the user's photographs, with an illustrative house setting. Supporting photography is also illustrative, not a portfolio of completed Lion jobs. The owner supplied the figures for happy customers, average small repair time, and owner operation. The Thumbtack rating is a snapshot of the profile on November 19, 2026 (4.9 out of 5 from 13 reviews). Update these figures in `public/index.php` as the business grows.
+The initial services are suggestions, not verified business capabilities. The hero uses a single AI-edited outdoor portrait based on the user's photographs, with an illustrative house setting. The approach and services photos are illustrative. Our Work shows completed projects from owner-supplied photos. The homepage links to the public Thumbtack reviews and shows a dated rating snapshot (4.9 out of 5 from 16 reviews on December 28, 2026). Check the public profile before updating the rating, review count, and snapshot date together in `public/index.php`.
 
 ## Development checks
 
@@ -109,7 +113,9 @@ The Docker image includes the application and public assets. The provided Compos
 
 The `lionhs.co` server runs the application from `/opt/lion-home-services` with Docker Compose, behind Nginx and a Let's Encrypt certificate. Nginx handles HTTPS, redirects HTTP, and limits quote submissions. Apache recognizes the HTTPS header set by the server's proxy so PHP marks session cookies secure. Certbot's timer renews the certificate and a deployment hook reloads Nginx. Nginx trusts Cloudflare's published proxy IP ranges for the visitor address; those ranges must be kept current if Cloudflare changes them.
 
-Before releasing image uploads, set or verify `client_max_body_size 12m;` for the Nginx location serving `/request.php`. Keep the existing submission rate limit. Validate and reload Nginx, then test an image upload through the public URL.
+The quote form accepts up to five JPG, PNG, WebP, HEIC, or HEIF photos. The default total is 10 MB. The Docker image decodes HEIC/HEIF still photos to JPEG and applies the same total limit to the saved photos. A photo error keeps the other form fields. Without JavaScript, choose the files again after an error. If a request exceeds a server body limit before the form can read it, server-side recovery of those form fields is unavailable.
+
+Keep `client_max_body_size 12m;` at the Nginx location for `/request.php` with the 10 MB default. To allow up to 25 MB of photos, first set that location and any upstream proxy to allow at least 27 MiB for the form and photos. PHP and Apache in the Docker image allow 27 MiB for the request. Keep the submission rate limit, validate and reload Nginx, set `QUOTE_UPLOAD_LIMIT_MB=25` in the private `.env`, and recreate the web container. Check that the receiving mailbox accepts a roughly 35 MB message if quote notifications are enabled. [Resend allows 40 MB per email after Base64 encoding](https://resend.com/docs/dashboard/emails/attachments#attachment-limitations). Verify a representative upload through the public URL after deployment.
 
 Quote requests are stored in the server's `lion-home-services_requests` Docker volume. A backup for the volume has not been configured. From the server, inspect requests with `cd /opt/lion-home-services && docker compose exec web cat /var/lib/lion/requests/requests.jsonl`. This file and the upload directories contain private customer information. The deployment check created an identifiable `Website QA` test request.
 

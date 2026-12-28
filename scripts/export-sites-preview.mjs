@@ -4,13 +4,16 @@ import path from "node:path";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const destination = path.join(root, "sites/lion-home-services-preview/dist");
-const response = await fetch("http://localhost:8088/");
+const appURL = process.env.LION_LOCAL_URL ?? "http://localhost:8088/";
+const response = await fetch(new URL("/", appURL));
 if (!response.ok) throw new Error(`Local PHP site returned ${response.status}`);
 let html = await response.text();
 html = html
   .replace(/\s*<script id="analytics-script"[^>]*><\/script>/, "")
   .replace(/\s*<aside id="analytics-notice"[\s\S]*?<\/aside>/, "")
   .replace(/<br><button id="analytics-settings"[^>]*>[^<]*<\/button>/, "")
+  .replace(/\s*<p class="quote-privacy">.*?<\/p>/, "")
+  .replace(/<br><a href="\/privacy\.php">Privacy Policy<\/a>/, "")
   .replace(/\s*<input type="hidden" name="csrf"[^>]+>/, "")
   .replace(/\s*<div class="honeypot"[^>]*>.*?<\/div>/, "")
   .replace('method="post" action="/request.php" enctype="multipart/form-data"', 'aria-describedby="preview-notice"')
@@ -26,8 +29,12 @@ await writeFile(path.join(destination, "index.html"), html);
 const javascript = await readFile(path.join(root, "public/assets/site.js"), "utf8");
 const marker = '  form.addEventListener("submit", async';
 const split = javascript.indexOf(marker);
-if (split < 0) throw new Error("Could not locate PHP form handler");
-await writeFile(path.join(destination, "assets/site.js"), javascript.slice(0, split) + '  form.addEventListener("submit", event => event.preventDefault());\n})();\n');
+const end = javascript.indexOf("\n})();", split);
+if (split < 0 || end < 0) throw new Error("Could not locate PHP form handler");
+const safeJavascript = javascript.slice(0, split)
+  + '  form.addEventListener("submit", event => event.preventDefault());'
+  + javascript.slice(end);
+await writeFile(path.join(destination, "assets/site.js"), safeJavascript);
 const css = await readFile(path.join(destination, "assets/site.css"), "utf8");
 await writeFile(path.join(destination, "assets/site.css"), css + '\n.preview-notice{font-size:12px;line-height:1.7;color:var(--text);padding:12px 14px;border:1px solid var(--line);border-radius:8px;margin-bottom:20px;background:var(--panel)}.preview-fields{border:0;margin:0;padding:0;min-width:0}.preview-fields .form-submit:disabled{cursor:default;opacity:.8}.preview-fields input,.preview-fields textarea,.preview-fields select{opacity:1;-webkit-text-fill-color:var(--muted)}\n');
 console.log(`Static design preview exported to ${destination}`);

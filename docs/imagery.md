@@ -65,3 +65,9 @@ File: `public/assets/images/entryway.webp`
 Prompt:
 
 > Use case: photorealistic-natural. Asset type: portrait 4:5 architectural photograph for home handyman website. A beautifully simple, welcoming lived-in home entryway. Natural pale oak bench with lower shoe storage, perfectly fitted subtle white board-and-batten paneling on walls, dark brushed metal coat hooks with one olive canvas jacket, large round mirror, a textured jute basket on oak flooring, a small leafy branch in stoneware vase. Daylight enters from adjacent door on left. Architectural interior photography at eye level, straight verticals, real materials and textures, neutral cool white walls, organic restrained wood tones. Not luxury mansion, attainable thoughtfully cared-for home. No people, no text, no watermark, no logo. Portrait composition.
+
+## Our Work photos
+
+The gallery uses Lion Home Services’ supplied `Lion_Home_Services_Gallery_01.zip` and its caption list. Five photos show completed furniture assemblies. The bathroom image is the supplied branded before-and-after artwork and keeps both comparison panels together.
+
+The site serves orientation-corrected, metadata-free WebP copies in `public/assets/images/our-work/`. Gallery cards use 480px or 960px versions, and the full-size viewer uses the 1440px versions. Keep the originals outside the public directory.

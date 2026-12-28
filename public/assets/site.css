@@ -482,25 +482,21 @@ h3 {
 .care-strip > p {
   font-size: 12px;
   line-height: 1.8;
-  text-wrap: balance;
   color: var(--muted);
 }
 .care-strip strong {
   font-weight: 600;
   color: var(--text);
 }
-.care-strip > * {
+.care-strip > div {
   display: flex;
   align-items: center;
   gap: 14px;
-}
-.care-strip > div {
   font-size: 11px;
   font-weight: 600;
 }
 .care-strip .ph {
   font-size: 26px;
-  color: var(--text);
 }
 .section-heading {
   max-width: 590px;
@@ -1396,10 +1392,8 @@ a.social-icon:active {
   .care-strip {
     gap: 18px;
   }
-  .care-strip > * {
-    gap: 10px;
-  }
   .care-strip > div {
+    gap: 10px;
     font-size: 10px;
   }
   .care-strip .ph {
@@ -1553,6 +1547,7 @@ a.social-icon:active {
   }
   .care-strip > div {
     font-size: 10px;
+    gap: 10px;
   }
   .care-strip .ph {
     font-size: 23px;

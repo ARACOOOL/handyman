@@ -88,7 +88,7 @@ $analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
     </section>
 
     <section class="care-strip container" aria-label="Our commitments">
-        <p><?= icon('list-checks') ?><span>A little less on your list.<br><strong>A lot more peace of mind.</strong></span></p>
+        <p>A little less on your list.<br><strong>A lot more peace of mind.</strong></p>
         <div><?= icon('chat-circle-text') ?><span>Clear communication</span></div>
         <div><?= icon('ruler') ?><span>Care in every detail</span></div>
         <div><?= icon('broom') ?><span>Respect for your space</span></div>

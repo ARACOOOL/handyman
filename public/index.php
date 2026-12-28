@@ -92,10 +92,12 @@ $analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
     </section>
 
     <section class="care-strip container" aria-label="Our commitments">
-        <p>A little less on your list.<br><strong>A lot more peace of mind.</strong></p>
-        <div><?= icon('chat-circle-text') ?><span>Clear communication</span></div>
-        <div><?= icon('ruler') ?><span>Care in every detail</span></div>
-        <div><?= icon('broom') ?><span>Respect for your space</span></div>
+        <h2 class="care-strip-title">A little less on your list. <strong>A lot more peace of mind.</strong></h2>
+        <ul class="care-strip-list" role="list">
+            <li><?= icon('chat-circle-text') ?>Clear communication</li>
+            <li><?= icon('ruler') ?>Careful work</li>
+            <li><?= icon('broom') ?>Respect for your home</li>
+        </ul>
     </section>
 
     <section id="stats" class="stats-section container" aria-labelledby="stats-title">

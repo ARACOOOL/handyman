@@ -480,31 +480,60 @@ h3 {
 }
 .care-strip {
   display: grid;
-  grid-template-columns: 1.3fr 1fr 1fr 1fr;
-  gap: 35px;
+  grid-template-columns: minmax(15rem, 1.3fr) minmax(0, 3fr);
+  gap: clamp(1.5rem, 3vw, 2.25rem);
   align-items: center;
-  padding-block: 29px;
+  padding-block: 1.75rem;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
-.care-strip > p {
-  font-size: 12px;
-  line-height: 1.8;
+.care-strip-title {
   color: var(--muted);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: normal;
+  text-wrap: balance;
 }
-.care-strip strong {
-  font-weight: 600;
+.care-strip-title strong {
+  display: block;
   color: var(--text);
+  font-size: 1.25rem;
+  font-weight: 700;
 }
-.care-strip > div {
+.care-strip-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem clamp(1rem, 3vw, 2.25rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.care-strip-list li {
   display: flex;
   align-items: center;
-  gap: 14px;
-  font-size: 11px;
+  gap: 0.75rem;
+  font-size: 0.9375rem;
   font-weight: 600;
+  line-height: 1.4;
 }
-.care-strip .ph {
-  font-size: 26px;
+.care-strip-list .ph {
+  flex: none;
+  font-size: 1.5rem;
+}
+@media (max-width: 63.9375rem) {
+  .care-strip {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 35rem) {
+  .care-strip {
+    padding-block: 1.5rem;
+  }
+  .care-strip-list {
+    grid-template-columns: 1fr;
+    row-gap: 0.75rem;
+  }
 }
 .section-heading {
   max-width: 590px;
@@ -1440,16 +1469,6 @@ a.social-icon:active {
   .photo-frame--hero {
     height: 380px;
   }
-  .care-strip {
-    gap: 18px;
-  }
-  .care-strip > div {
-    gap: 10px;
-    font-size: 10px;
-  }
-  .care-strip .ph {
-    font-size: 23px;
-  }
   .section {
     padding-block: 75px;
   }
@@ -1587,21 +1606,6 @@ a.social-icon:active {
   }
   .image-corner .ph {
     font-size: 25px;
-  }
-  .care-strip {
-    grid-template-columns: 1fr 1fr;
-    gap: 23px 16px;
-    padding-block: 24px;
-  }
-  .care-strip > p {
-    font-size: 10px;
-  }
-  .care-strip > div {
-    font-size: 10px;
-    gap: 10px;
-  }
-  .care-strip .ph {
-    font-size: 23px;
   }
   .section {
     padding-block: 60px;
@@ -1885,13 +1889,12 @@ body { font-size: 16px; }
 .testimonials-heading p,
 .faq-heading > p,
 .faq-item p,
-.quote-note,
-.care-strip > p { font-size: 15px; line-height: 1.7; }
+.quote-note { font-size: 15px; line-height: 1.7; }
 .approach-points h3,
 .faq-item summary { font-size: 16px; }
 .stat dt, .stat-note, .photo-caption, .contact-details,
 .testimonial figcaption, .testimonial figcaption span,
-.testimonials-status, .care-strip > div { font-size: 14px; }
+.testimonials-status { font-size: 14px; }
 .field label, .field-error, .consent, .form-footnote { font-size: 14px; }
 .field input, .field textarea, .field select { font-size: 16px; }
 
@@ -1900,8 +1903,8 @@ body { font-size: 16px; }
   .section-heading > p,
   .approach-copy > p:not(.eyebrow),
   .quote-copy > p:not(.eyebrow) { font-size: 16px; }
-  .process-list p, .care-strip > p { font-size: 15px; }
+  .process-list p { font-size: 15px; }
   .faq-item summary { font-size: 16px; }
-  .field label, .consent, .form-footnote, .care-strip > div { font-size: 14px; }
+  .field label, .consent, .form-footnote { font-size: 14px; }
   .field input, .field textarea, .field select { font-size: 16px; }
 }

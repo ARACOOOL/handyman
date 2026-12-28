@@ -24,11 +24,11 @@ Requests remain in the Docker volume when the container stops. `docker compose d
 cp .env.example .env
 ```
 
-Set `BUSINESS_EMAIL` and `BUSINESS_PHONE`, then run `docker compose up -d` to load them. Leave values blank to omit them. Setting an email displays the contact address and does not enable outgoing email. The optional `SERVICE_AREA` label defaults to “the Des Moines metro” in the coverage introduction.
+Set `BUSINESS_EMAIL` and `BUSINESS_PHONE`, then run `docker compose up -d` to load them. Leave values blank to omit them. Setting an email displays the contact address and does not enable outgoing email. The optional `SERVICE_AREA` label defaults to “Waukee and the Des Moines metro” in the coverage introduction.
 
 ### Local search and handyman coverage
 
-Edit `HANDYMAN_AREAS` in `app/seo.php` to change the cities and ZIP codes shown at `/#service-areas` and in the structured data for search engines. Review the homepage wording and search metadata when coverage changes. These areas describe handyman work only. The quote form still accepts other ZIP codes.
+Edit `HANDYMAN_AREAS` in `app/seo.php` to change the cities and ZIP codes shown at `/#service-areas` and in the structured data for search engines. Review the homepage wording and search metadata when coverage changes. The quote form uses the same ZIP list for its coverage advisory. Other ZIP codes can still be submitted and require manual coverage confirmation.
 
 The canonical URL identifies `https://lionhs.co/` as the main page even when a service is preselected. Keep it in sync with `public/robots.txt` and `public/sitemap.xml`. After deployment, check both files through the public domain and submit the sitemap in Google Search Console. Run `npm test -- tests/seo.spec.js` against the local app to check coverage and indexing hints.
 
@@ -50,8 +50,8 @@ The running Compose setup mounts `public/` and `app/`, so edits appear when you 
 - Responsive desktop/mobile layouts and accessible navigation.
 - Light and dark themes, following the system preference until manually changed.
 - Expandable service details and FAQs.
-- One quote form at the bottom of the page, also opened in a dialog by the quote buttons. Handyman service links preselect the matching service.
-- Cleaning requests collect a required cleaning type, bedroom and bathroom counts, optional extras, and notes. The quote email includes the cleaning type. Both cleaning and handyman requests accept up to five JPG, PNG, or WebP images with a combined limit of 10 MB.
+- One quote form at the bottom of the page, also opened in a dialog by the quote buttons. Handyman and residential cleaning links preselect the matching service or cleaning type.
+- Cleaning requests collect a required cleaning type, bedroom and bathroom counts, optional extras, and notes. Standard, Deep, and Vacation Rental Cleaning also require a frequency. The quote email includes the type and applicable frequency. Both cleaning and handyman requests accept up to five JPG, PNG, or WebP images with a combined limit of 10 MB.
 - With JavaScript enabled, cleaning and handyman requests keep separate drafts while the page is open, including contact details and selected photos. Switching back restores that service's entries. Switching to handyman clears the cleaning type.
 - Server-side validation, session CSRF protection, consent checkbox, honeypot, per-session throttling, and duplicate detection.
 - Persistent quote requests with a reference number, clear success/error states, and protection against losing form details after a network failure.

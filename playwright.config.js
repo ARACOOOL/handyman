@@ -4,7 +4,7 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   use: {
-    baseURL: "http://localhost:8088",
+    baseURL: process.env.LION_LOCAL_URL ?? "http://localhost:8088",
     browserName: "chromium",
     trace: "retain-on-failure",
   },

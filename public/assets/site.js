@@ -150,10 +150,37 @@
   const attachments = form.querySelector("#attachments");
   const workType = form.elements.work_type;
   const cleaningType = form.elements.cleaning_type;
+  const frequencyField = form.querySelector(".cleaning-frequency-field");
+  const frequencyOptions = [...frequencyField.querySelectorAll("[data-frequency-options]")];
+  const zip = form.elements.zip;
+  const zipStatus = form.querySelector("#zip-warning");
+  const serviceZips = new Set(zipStatus.dataset.serviceZips.split(" "));
+  const syncZipWarning = () => {
+    const value = zip.value.trim();
+    const outsideArea = /^[0-9]{5}(-[0-9]{4})?$/.test(value) && !serviceZips.has(value.slice(0, 5));
+    zipStatus.firstElementChild.hidden = !outsideArea;
+  };
+  zip.addEventListener("input", syncZipWarning);
+  zip.addEventListener("change", syncZipWarning);
+  const syncFrequency = ({ reset = false } = {}) => {
+    const group = workType.value === "cleaning" ? cleaningType.selectedOptions[0]?.dataset.frequencyGroup : "";
+    frequencyField.hidden = !group;
+    for (const options of frequencyOptions) {
+      const select = options.querySelector("select");
+      const active = group === options.dataset.frequencyOptions;
+      if (reset || !active) select.value = "";
+      options.hidden = !active;
+      select.disabled = !active;
+      select.required = active;
+      if (reset || !active) select.removeAttribute("aria-invalid");
+    }
+    if (reset || !group) form.querySelector("#cleaning_frequency-error").textContent = "";
+  };
   const drafts = {};
   let activeWork = workType.value;
   const draftFields = [...form.elements].filter((field) =>
-    field.name && !["csrf", "website", "work_type", "cleaning_type"].includes(field.name),
+    field.name && !["csrf", "website", "work_type", "cleaning_type"].includes(field.name)
+      && !field.name.startsWith("cleaning_frequency["),
   );
   const saveDraft = () => draftFields.map((field) => {
     if (field.type === "file") return [...field.files];
@@ -181,6 +208,8 @@
       });
     });
     if (workType.value !== "cleaning") cleaningType.value = "";
+    syncFrequency();
+    syncZipWarning();
     const handyman = workType.value === "handyman";
     form.elements.message.required = handyman;
     form.elements.message.minLength = handyman ? 10 : 0;
@@ -189,9 +218,11 @@
   };
   const changeWorkType = () => {
     if (activeWork !== workType.value) {
-      if (activeWork) drafts[activeWork] = saveDraft();
+      if (activeWork) {
+        drafts[activeWork] = saveDraft();
+        restoreDraft(drafts[workType.value]);
+      }
       activeWork = workType.value;
-      restoreDraft(drafts[activeWork]);
       clearErrors();
     }
     syncWorkFields();
@@ -211,14 +242,21 @@
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
         opener = link;
-        if (link.dataset.service) {
+        if (link.dataset.service || link.dataset.cleaning) {
           if (form.hidden) {
             success.hidden = true;
             form.hidden = false;
           }
-          workType.value = "handyman";
+          workType.value = link.dataset.cleaning ? "cleaning" : "handyman";
           changeWorkType();
-          form.elements.service.value = link.dataset.service;
+          if (link.dataset.cleaning) {
+            if (cleaningType.value !== link.dataset.cleaning) {
+              cleaningType.value = link.dataset.cleaning;
+              updateCleaningType();
+            }
+          } else {
+            form.elements.service.value = link.dataset.service;
+          }
         }
         dialogBody.append(content);
         dialog.showModal();
@@ -236,7 +274,9 @@
     const error = document.getElementById(`${field}-error`);
     if (error) {
       error.textContent = message;
-      [...form.elements].filter((input) => input.name === field || input.name === `${field}[]`).forEach((input) => {
+      [...form.elements].filter((input) => !input.disabled && (
+        input.name === field || input.name.startsWith(`${field}[`)
+      )).forEach((input) => {
         input.setAttribute("aria-invalid", "true");
       });
     } else {
@@ -254,12 +294,23 @@
     }
     return "";
   };
-  cleaningType.addEventListener("change", () => {
+  const updateCleaningType = () => {
     if (cleaningType.validity.valid) {
       form.querySelector("#cleaning_type-error").textContent = "";
       cleaningType.removeAttribute("aria-invalid");
     }
-  });
+    syncFrequency({ reset: true });
+  };
+  cleaningType.addEventListener("change", updateCleaningType);
+  for (const options of frequencyOptions) {
+    const select = options.querySelector("select");
+    select.addEventListener("change", () => {
+      if (select.validity.valid) {
+        select.removeAttribute("aria-invalid");
+        form.querySelector("#cleaning_frequency-error").textContent = "";
+      }
+    });
+  }
   attachments.addEventListener("change", () => {
     const message = uploadError();
     form.querySelector("#attachments-error").textContent = "";
@@ -310,6 +361,7 @@
       }
       if (!data.success) throw new Error("Missing submission confirmation");
       form.hidden = true;
+      success.querySelector("#zip-success-warning").hidden = !data.zip_needs_confirmation;
       success.hidden = false;
       success.querySelector(".reference").textContent =
         `Reference: ${data.reference}`;

@@ -376,13 +376,21 @@ h3 {
   margin-bottom: 25px;
 }
 .hero h1 {
-  font-size: clamp(44px, 5.1vw, 72px);
-  letter-spacing: -3.8px;
+  font-size: clamp(44px, 4.85vw, 66px);
+  letter-spacing: -0.04em;
   line-height: 1.08;
-  white-space: nowrap;
+  text-wrap: balance;
 }
-.accent-period {
-  color: var(--focus);
+.hero-location {
+  display: block;
+  margin-block-start: 0.42em;
+  font-size: 0.51em;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--muted);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
 }
 .hero-description {
   font-size: 14px;
@@ -536,6 +544,35 @@ h3 {
 }
 .service-list {
   border-top: 1px solid var(--line);
+}
+.service-groups {
+  min-width: 0;
+}
+.service-groups h3 {
+  font-size: clamp(21px, 2.2vw, 29px);
+  margin-block-end: 12px;
+}
+.cleaning-services {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 36px;
+  border-top: 1px solid var(--line);
+}
+.cleaning-services li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+  min-height: 52px;
+  padding-block: 2px;
+  border-bottom: 1px solid var(--line);
+}
+.cleaning-services li > span {
+  font-weight: 650;
+}
+.cleaning-services .text-link {
+  min-height: 44px;
 }
 details summary {
   list-style: none;
@@ -1066,6 +1103,13 @@ body:has(#quote-dialog[open]) {
   font-size: 13px;
   font-weight: 500;
 }
+.quote-required-note {
+  margin-block-end: 16px;
+}
+.faq-item p a {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
 .quote-contact-title {
   margin-top: 6px;
   padding-top: 15px;
@@ -1131,8 +1175,15 @@ body:has(#quote-dialog[open]) {
 .field select {
   padding-right: 28px;
 }
-.cleaning-type-field select {
+.cleaning-type-field select,
+.cleaning-frequency-field select,
+#zip {
   border-color: color-mix(in srgb, var(--muted) 80%, var(--surface));
+}
+:root:not(.js) .form-grid:not(:has(#cleaning_type option[data-frequency-group="home"]:checked)) [data-frequency-options="home"],
+:root:not(.js) .form-grid:not(:has(#cleaning_type option[data-frequency-group="rental"]:checked)) [data-frequency-options="rental"],
+:root:not(.js) .form-grid:not(:has(#cleaning_type option[data-frequency-group]:not([data-frequency-group=""]):checked)) > .cleaning-frequency-field {
+  display: none;
 }
 .field input::placeholder,
 .field textarea::placeholder {
@@ -1596,6 +1647,9 @@ a.social-icon:active {
     font-size: 15px;
     gap: 10px;
   }
+  .service-photo {
+    order: 1;
+  }
   .service-photo img {
     height: 310px;
     object-position: center 44%;
@@ -1731,6 +1785,13 @@ a.social-icon:active {
     grid-row: 2;
     font-size: 8px;
     text-align: right;
+  }
+}
+@media (max-width: 374px) {
+  .cleaning-services li {
+    flex-direction: column;
+    align-items: flex-start;
+    padding-block-start: 12px;
   }
 }
 @media (max-width: 359px) {

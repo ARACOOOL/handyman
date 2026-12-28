@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require dirname(__DIR__) . '/app/bootstrap.php';
 require dirname(__DIR__) . '/app/quote.php';
+require dirname(__DIR__) . '/app/seo.php';
 
 $json = str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json');
 function respond(int $status, array $data): never
@@ -60,6 +61,14 @@ if (!array_key_exists('work_type', $_POST) && $old['service'] !== '') $old['work
 if ($old['work_type'] === 'cleaning') {
     $old['cleaning_type'] = is_string($_POST['cleaning_type'] ?? null) ? trim($_POST['cleaning_type']) : '';
     if (!isset(CLEANING_TYPES[$old['cleaning_type']])) $errors['cleaning_type'] = 'Choose a cleaning type.';
+    $frequencyGroup = CLEANING_FREQUENCY_GROUPS[$old['cleaning_type']] ?? null;
+    if ($frequencyGroup !== null) {
+        $frequency = $_POST['cleaning_frequency'][$frequencyGroup] ?? null;
+        $old['cleaning_frequency'] = is_string($frequency) ? trim($frequency) : '';
+        if (!isset(CLEANING_FREQUENCIES[$frequencyGroup][$old['cleaning_frequency']])) {
+            $errors['cleaning_frequency'] = 'Choose how often you need cleaning.';
+        }
+    }
     if (!isset(BEDROOM_COUNTS[$old['bedrooms']])) $errors['bedrooms'] = 'Choose the number of bedrooms.';
     if (!isset(BATHROOM_COUNTS[$old['bathrooms']])) $errors['bathrooms'] = 'Choose the number of bathrooms.';
     $old['service'] = '';
@@ -89,6 +98,7 @@ if ($errors) respond(422, ['errors' => $errors, 'old' => $old]);
 
 // A single append-only file keeps requests outside the public document root.
 // The lock covers duplicate detection, per-client throttling, and the write.
+$confirmation = ['success' => true, 'csrf' => $_SESSION['csrf'], 'zip_needs_confirmation' => quoteZipNeedsConfirmation($old['zip'])];
 $directory = quoteStorage();
 $handle = false;
 $uploadDirectory = null;
@@ -112,7 +122,7 @@ try {
         if (($record['fingerprint'] ?? '') === $fingerprint) {
             flock($handle, LOCK_UN);
             fclose($handle);
-            respond(200, ['success' => true, 'reference' => $record['reference'], 'csrf' => $_SESSION['csrf']]);
+            respond(200, $confirmation + ['reference' => $record['reference']]);
         }
         if (($record['client'] ?? '') === $client && (int)($record['timestamp'] ?? 0) > time() - 3600) $recent++;
     }
@@ -155,7 +165,7 @@ try {
     flock($handle, LOCK_UN);
     fclose($handle);
     $handle = false;
-    respond(201, ['success' => true, 'reference' => $reference, 'csrf' => $_SESSION['csrf']]);
+    respond(201, $confirmation + ['reference' => $reference]);
 } catch (Throwable $error) {
     foreach ($savedFiles as $path) unlink($path);
     if ($uploadDirectory !== null) rmdir($uploadDirectory);

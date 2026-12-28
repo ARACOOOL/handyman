@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test";
 
+const baseURL = process.env.LION_LOCAL_URL ?? "http://localhost:8088";
+
 test("testimonial cards link to Lion Home Services reviews on Thumbtack", async ({ page }) => {
   await page.goto("/#testimonials");
   const url = "https://www.thumbtack.com/ia/waukee/furniture-assembly/lion-home-services/service/592235481551003652#ServicePageReviewsSection";
@@ -73,7 +75,7 @@ test("testimonial cards remain scrollable without JavaScript", async ({
     viewport: { width: 390, height: 844 },
   });
   const page = await context.newPage();
-  await page.goto("http://localhost:8088/#testimonials");
+  await page.goto(`${baseURL}/#testimonials`);
   const track = page.locator("#testimonials-track");
   await expect(track.locator("figure")).toHaveCount(5);
   await expect(page.locator(".testimonials-controls")).toBeHidden();
@@ -90,7 +92,7 @@ test("testimonial cards remain scrollable without JavaScript", async ({
   await context.close();
 });
 
-test("desktop renders complete imagery, two-line hero, and a single-line navigation", async ({
+test("desktop renders complete imagery, a compact hero, and a single-line navigation", async ({
   page,
 }) => {
   const failures = [];
@@ -103,7 +105,7 @@ test("desktop renders complete imagery, two-line hero, and a single-line navigat
   await page.goto("/");
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveTitle(/Lion Home Services/);
-  await expect(page.locator("h1")).toHaveText("Your handyman in Des Moines.");
+  await expect(page.locator("h1")).toHaveText(/^Handyman & Residential Cleaning\s+in Waukee and the Des Moines Metro$/);
   const layout = await page.evaluate(() => {
     const heading = document.querySelector("h1");
     const cta = document.querySelector(".hero .button").getBoundingClientRect();
@@ -119,7 +121,7 @@ test("desktop renders complete imagery, two-line hero, and a single-line navigat
     };
   });
   expect(layout.overflow).toBe(false);
-  expect(layout.lines).toBeCloseTo(2, 0);
+  expect(layout.lines).toBeLessThanOrEqual(5);
   expect(layout.ctaBottom).toBeLessThan(960);
   expect(new Set(layout.nav).size).toBe(1);
   for (const image of await page.locator("img").all()) {
@@ -269,7 +271,7 @@ test("without JavaScript form submits and returns server feedback", async ({
 }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
-  await page.goto("http://localhost:8088/");
+  await page.goto(baseURL);
   await page.getByRole("radio", { name: "Handyman" }).check();
   await page.locator("#name").fill("Website QA no JS");
   await page.locator("#email").fill("qa@example.com");
@@ -280,7 +282,7 @@ test("without JavaScript form submits and returns server feedback", async ({
     .fill("Automated verification without JavaScript: patch a wall.");
   await page.locator('[name="consent"]').check();
   await page.locator(".form-submit").click();
-  await expect(page).toHaveURL("http://localhost:8088/#quote");
+  await expect(page).toHaveURL(`${baseURL}/#quote`);
   await expect(page.locator("#form-success")).toBeVisible();
   await context.close();
 });
@@ -370,7 +372,7 @@ test("quote dialog and footer share cleaning selections, notes, and files", asyn
   ]);
   await expect(extras.getByRole("checkbox")).toHaveCount(8);
   await expect(extras.getByRole("checkbox", { checked: true })).toHaveCount(0);
-  await expect(dialog.getByLabel("Cleaning frequency")).toHaveCount(0);
+  await dialog.getByRole("combobox", { name: "How often do you need cleaning?" }).selectOption("weekly");
   await dialog.getByLabel("Fridge cleaning").check();
   await dialog.getByLabel("Cleaning a home with pets").check();
   await dialog.getByLabel("Basement cleaning").check();
@@ -385,6 +387,8 @@ test("quote dialog and footer share cleaning selections, notes, and files", asyn
   const footer = page.locator("#quote-form-home");
   const cleaningType = footer.getByLabel("What type of cleaning do you need?");
   await expect(cleaningType).toHaveValue("deep");
+  const frequency = footer.getByRole("combobox", { name: "How often do you need cleaning?" });
+  await expect(frequency).toHaveValue("weekly");
   await expect(footer.getByLabel("Bedrooms")).toHaveValue("0");
   await expect(footer.getByLabel("Bathrooms")).toHaveValue("1.5");
   await expect(footer.getByLabel("Fridge cleaning")).toBeChecked();
@@ -412,10 +416,83 @@ test("quote dialog and footer share cleaning selections, notes, and files", asyn
   await expect(cleaningType).toHaveAttribute("aria-invalid", "true");
   await expect(footer.locator("#cleaning_type-error")).toHaveText("Choose a cleaning type.");
   await cleaningType.selectOption("standard");
+  await expect(frequency).toHaveValue("");
+  await frequency.selectOption("every-two-weeks");
   await expect(cleaningType).not.toHaveAttribute("aria-invalid", "true");
   await expect(footer.locator("#cleaning_type-error")).toBeEmpty();
   await footer.getByRole("button", { name: "Request a quote" }).click();
   await expect(footer.locator("#form-success")).toBeVisible();
+});
+
+test("cleaning service links preselect the matching type and frequency options", async ({ page, browser }) => {
+  await page.goto("/#services");
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+  const plainPage = await context.newPage();
+  const dialog = page.getByRole("dialog");
+  const homeOptions = ["Choose a frequency", "One-time", "Weekly", "Every two weeks", "Every four weeks"];
+  const rentalOptions = ["Choose a frequency", "After each guest", "On demand", "One-time"];
+  const types = [
+    ["standard", homeOptions],
+    ["deep", homeOptions],
+    ["move-out", null],
+    ["vacation-rental", rentalOptions],
+  ];
+  for (const [type, labels] of types) {
+    const link = page.locator(`[data-cleaning="${type}"]`);
+    const href = await link.getAttribute("href");
+    await link.click();
+    await expect(dialog.getByRole("radio", { name: "Cleaning" })).toBeChecked();
+    await expect(dialog.locator("#cleaning_type")).toHaveValue(type);
+    const frequency = dialog.getByRole("combobox", { name: "How often do you need cleaning?" });
+    if (labels) {
+      await expect(frequency.locator("option")).toHaveText(labels);
+      await expect(frequency).toHaveValue("");
+      await frequency.selectOption("one-time");
+    } else {
+      await expect(frequency).toBeHidden();
+    }
+    await page.keyboard.press("Escape");
+
+    await plainPage.goto(href);
+    await expect(plainPage.getByRole("radio", { name: "Cleaning" })).toBeChecked();
+    await expect(plainPage.locator("#cleaning_type")).toHaveValue(type);
+    const plainFrequency = plainPage.getByRole("combobox", { name: "How often do you need cleaning?" });
+    if (labels) await expect(plainFrequency.locator("option")).toHaveText(labels);
+    else await expect(plainFrequency).toBeHidden();
+  }
+  const form = page.locator("#quote-form");
+  await form.getByRole("radio", { name: "Handyman" }).check();
+  const frequency = form.getByRole("combobox", { name: "How often do you need cleaning?" });
+  await expect(frequency).toBeHidden();
+  await form.getByRole("radio", { name: "Cleaning" }).check();
+  await form.locator("#cleaning_type").selectOption("vacation-rental");
+  await expect(frequency).toHaveValue("");
+  await context.close();
+});
+
+test("ZIP checks cover nearby cities and allow out-of-area quotes", async ({ page }) => {
+  await page.goto("/");
+  const form = page.locator("#quote-form");
+  const zip = form.getByLabel("ZIP code");
+  const warning = form.locator("#zip-warning p");
+  for (const code of ["50263", "50003", "50322", "50325", "50131", "50266", "50321", "50023-1234", "500"]) {
+    await zip.fill(code);
+    await expect(warning).toBeHidden();
+  }
+  await zip.fill("10001");
+  await expect(warning).toContainText("We’ll confirm");
+  await expect(warning).toBeVisible();
+  await form.getByRole("radio", { name: "Cleaning" }).check();
+  await expect(zip).toHaveValue("10001");
+  await form.locator("#cleaning_type").selectOption("move-out");
+  await form.getByLabel("Bedrooms").selectOption("2");
+  await form.getByLabel("Bathrooms").selectOption("1");
+  await form.getByLabel("Your name").fill("Website QA coverage");
+  await form.getByLabel("Email address").fill("qa@example.com");
+  await form.locator('[name="consent"]').check();
+  await form.getByRole("button", { name: "Request a quote" }).click();
+  await expect(page.locator("#form-success")).toBeVisible();
+  await expect(page.locator("#zip-success-warning")).toBeVisible();
 });
 
 test("cleaning validates both counts, allowed extras, image contents, count, and combined size", async ({ page }) => {
@@ -446,10 +523,16 @@ test("cleaning validates both counts, allowed extras, image contents, count, and
   );
 
   fields.set("cleaning_type", "deep");
+  fields.set("cleaning_frequency[home]", "after-each-guest");
   fields.set("bedrooms", "2");
   fields.set("bathrooms", "1");
   fields.delete("addons[]");
   fields.delete("attachments[]");
+  response = await post();
+  expect(response.status()).toBe(422);
+  expect((await response.json()).errors.cleaning_frequency).toBe("Choose how often you need cleaning.");
+
+  fields.set("cleaning_frequency[home]", "one-time");
   for (let i = 0; i < 6; i++) {
     fields.append("attachments[]", new File([quotePng], `image-${i}.png`, { type: "image/png" }));
   }
@@ -470,7 +553,7 @@ test("cleaning validates both counts, allowed extras, image contents, count, and
 test("without JavaScript a cleaning request keeps its details after validation", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
-  await page.goto("http://localhost:8088/#quote");
+  await page.goto(`${baseURL}/#quote`);
   const form = page.locator("#quote-form");
   const cleaningType = form.getByLabel("What type of cleaning do you need?");
   await form.getByRole("radio", { name: "Handyman" }).check();
@@ -479,6 +562,8 @@ test("without JavaScript a cleaning request keeps its details after validation",
   await form.getByRole("radio", { name: "Cleaning" }).check();
   await expect(form.getByLabel("Handyman service")).toBeHidden();
   await cleaningType.selectOption("vacation-rental");
+  const frequency = form.getByRole("combobox", { name: "How often do you need cleaning?" });
+  await frequency.selectOption("after-each-guest");
   await form.getByLabel("Bedrooms").selectOption("0");
   await form.getByLabel("Baseboard cleaning").check();
   await form.getByLabel("Your name").fill("Website QA cleaning no JS");
@@ -492,6 +577,7 @@ test("without JavaScript a cleaning request keeps its details after validation",
   await expect(form.locator("#attachments-help")).toContainText("Please select your images again.");
   await expect(form.getByRole("radio", { name: "Cleaning" })).toBeChecked();
   await expect(cleaningType).toHaveValue("vacation-rental");
+  await expect(frequency).toHaveValue("after-each-guest");
   await expect(form.getByLabel("Bedrooms")).toHaveValue("0");
   await expect(form.getByLabel("Baseboard cleaning")).toBeChecked();
   await expect(form.getByLabel("Your name")).toHaveValue("Website QA cleaning no JS");
@@ -500,6 +586,7 @@ test("without JavaScript a cleaning request keeps its details after validation",
   await form.getByLabel("Photos or screenshots").setInputFiles(quoteFile("kitchen.png"));
   await submit.click();
   await expect(page.locator("#form-success")).toBeVisible();
+  await expect(page.locator("#zip-success-warning")).toContainText("We’ll confirm");
   await context.close();
 });
 
@@ -511,7 +598,7 @@ test("system dark mode and reduced motion work without a stored preference", asy
     reducedMotion: "reduce",
   });
   const page = await context.newPage();
-  await page.goto("http://localhost:8088/");
+  await page.goto(baseURL);
   await expect(
     page.getByRole("button", { name: "Switch to light mode" }),
   ).toBeVisible();

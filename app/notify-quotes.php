@@ -20,6 +20,9 @@ function quoteEmail(array $record, array $services, string $from, string $to): a
     if ($project['work_type'] === 'cleaning') {
         $cleaningType = CLEANING_TYPES[$project['cleaning_type'] ?? ''] ?? null;
         if ($cleaningType !== null) $lines[] = 'Cleaning Type: ' . $cleaningType;
+        $frequencyGroup = CLEANING_FREQUENCY_GROUPS[$project['cleaning_type'] ?? ''] ?? '';
+        $frequencyLabel = CLEANING_FREQUENCIES[$frequencyGroup][$project['cleaning_frequency'] ?? ''] ?? null;
+        if ($frequencyLabel !== null) $lines[] = 'Cleaning Frequency: ' . $frequencyLabel;
         $lines[] = 'Bedrooms: ' . (BEDROOM_COUNTS[$project['bedrooms']] ?? $project['bedrooms']);
         $lines[] = 'Bathrooms: ' . (BATHROOM_COUNTS[$project['bathrooms']] ?? $project['bathrooms']);
         $addons = array_map(static fn (string $key): string => CLEANING_ADDONS[$key] ?? $key, $project['addons']);

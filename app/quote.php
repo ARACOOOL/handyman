@@ -11,6 +11,26 @@ const CLEANING_TYPES = [
     'move-out' => 'Move-Out Cleaning',
     'vacation-rental' => 'Vacation Rental Cleaning',
 ];
+const CLEANING_FREQUENCY_GROUPS = [
+    'standard' => 'home',
+    'deep' => 'home',
+    'vacation-rental' => 'rental',
+];
+const CLEANING_FREQUENCIES = [
+    'home' => [
+        'one-time' => 'One-time',
+        'weekly' => 'Weekly',
+        'every-two-weeks' => 'Every two weeks',
+        'every-four-weeks' => 'Every four weeks',
+    ],
+    'rental' => [
+        'after-each-guest' => 'After each guest',
+        'on-demand' => 'On demand',
+        'one-time' => 'One-time',
+    ],
+];
+const SERVICE_AREA_WARNING = 'This ZIP code is outside our usual service area. You can still request a quote. We’ll confirm coverage when we follow up.';
+const SERVICE_AREA_FOLLOW_UP = 'We’ll confirm whether we can serve your address when we follow up.';
 const CLEANING_ADDONS = [
     'laundry' => 'Laundry',
     'fridge' => 'Fridge cleaning',
@@ -32,6 +52,12 @@ $services = [
     'carpentry' => ['Carpentry & finishing', 'Thoughtful details that pull a room together.', 'ruler', ['Trim & molding', 'Shelving & storage solutions', 'Cabinet adjustments']],
     'maintenance' => ['Home maintenance', 'Stay ahead of the little things.', 'toolbox', ['Seasonal maintenance', 'Weatherstripping', 'Home to-do lists']],
 ];
+
+function quoteZipNeedsConfirmation(string $zip): bool
+{
+    return preg_match('/^[0-9]{5}(-[0-9]{4})?$/D', $zip) === 1
+        && !in_array(substr($zip, 0, 5), array_merge(...array_values(HANDYMAN_AREAS)), true);
+}
 
 function quoteStorage(): string
 {

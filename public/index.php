@@ -17,8 +17,13 @@ $old = $flash['old'] ?? [];
 $errors = $flash['errors'] ?? [];
 $linkedService = $_GET['service'] ?? '';
 if (!is_string($linkedService) || !isset($services[$linkedService])) $linkedService = '';
-$selectedWork = $old['work_type'] ?? ($linkedService !== '' ? 'handyman' : '');
+$linkedCleaningType = $_GET['cleaning'] ?? '';
+if (!is_string($linkedCleaningType) || !isset(CLEANING_TYPES[$linkedCleaningType])) $linkedCleaningType = '';
+$selectedWork = $old['work_type'] ?? ($linkedCleaningType !== '' ? 'cleaning' : ($linkedService !== '' ? 'handyman' : ''));
 $selectedService = $old['service'] ?? $linkedService;
+$selectedCleaning = $old['cleaning_type'] ?? $linkedCleaningType;
+$selectedFrequencyGroup = CLEANING_FREQUENCY_GROUPS[$selectedCleaning] ?? null;
+$serviceCities = implode(', ', array_slice(array_keys(HANDYMAN_AREAS), 0, -1)) . ', and ' . array_key_last(HANDYMAN_AREAS);
 $analyticsId = getenv('GA4_MEASUREMENT_ID') ?: '';
 $analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
 ?>
@@ -79,9 +84,8 @@ $analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
 <main id="main">
     <section class="hero container" aria-labelledby="hero-title">
         <div class="hero-copy">
-            <p class="eyebrow">Your home. In good hands.</p>
-            <h1 id="hero-title">Your handyman<br> in Des Moines<span class="accent-period">.</span></h1>
-            <p class="hero-description">Home repairs, furniture assembly and TV mounting in <a href="#service-areas">eight Iowa cities</a>, including Ankeny, West Des Moines and Waukee.</p>
+            <h1 id="hero-title">Handyman &amp; Residential Cleaning <a class="hero-location" href="#service-areas">in Waukee and the Des Moines Metro</a></h1>
+            <p class="hero-description">Get help with home repairs, regular cleaning, and one-time cleanups.</p>
             <div class="hero-actions"><a class="button button-accent" href="#quote">Request a quote <?= icon('arrow-up-right') ?></a><a class="text-link" href="#services">Explore services <?= icon('arrow-down') ?></a></div>
         </div>
         <div class="hero-visual"><div class="photo-frame photo-frame--hero"><img class="photo-frame__media hero-photo" src="/assets/images/handyman-outdoor.webp" width="1200" height="1200" alt="Handyman in a black work shirt and tool belt, standing outside a sage-green house" fetchpriority="high"></div></div>
@@ -120,24 +124,36 @@ $analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
     </section>
 
     <section id="services" class="section services-section container" aria-labelledby="services-title">
-        <div class="section-heading reveal"><h2 id="services-title">Handyman services</h2><p>Have a sticking door, a new bookcase to assemble or a hole in the drywall? Send us one job or your whole list.</p></div>
+        <div class="section-heading reveal"><h2 id="services-title">Our services</h2><p>Find the right help for your home and request a quote.</p></div>
         <div class="services-layout">
             <div class="service-photo reveal"><div class="photo-frame"><img class="photo-frame__media" src="/assets/images/carpentry.webp" width="900" height="1200" loading="lazy" alt="Craftsperson carefully finishing a natural oak shelf"></div><div class="photo-caption"><span>Good work starts with<br>the little details.</span><?= icon('arrow-up-right') ?></div></div>
-            <div class="service-list">
+            <div class="service-groups">
+                <h3>Residential Cleaning</h3>
+                <ul class="cleaning-services">
+                    <?php foreach (CLEANING_TYPES as $key => $label): ?>
+                    <li>
+                        <span><?= escape($label) ?></span>
+                        <a href="/?cleaning=<?= escape($key) ?>#quote" class="service-select text-link" data-cleaning="<?= escape($key) ?>" aria-label="Request a quote for <?= escape($label) ?>">Request a quote <?= icon('arrow-up-right') ?></a>
+                    </li>
+                    <?php endforeach; ?>
+                </ul>
+                <h3>Handyman</h3>
+                <div class="service-list">
                 <?php foreach ($services as $key => [$title, $description, $glyph, $items]): ?>
                 <details class="service-item reveal" <?= $key === 'repairs' ? 'open' : '' ?>>
                     <summary><span class="service-icon"><?= icon($glyph) ?></span><span><?= escape($title) ?></span><span class="detail-toggle"><?= icon('plus') ?></span></summary>
                     <div class="service-content"><p><?= escape($description) ?></p><ul><?php foreach ($items as $item): ?><li><?= escape($item) ?></li><?php endforeach; ?></ul><a href="/?service=<?= escape($key) ?>#quote" class="service-select text-link" data-service="<?= escape($key) ?>">Request a quote <?= icon('arrow-up-right') ?></a></div>
                 </details>
                 <?php endforeach; ?>
+                </div>
             </div>
         </div>
     </section>
 
     <section id="service-areas" class="section container service-areas" aria-labelledby="areas-title">
         <div class="section-heading">
-            <h2 id="areas-title">Where we work</h2>
-            <p>We provide handyman services in <?= escape($area ?: 'the Des Moines metro') ?>. Include your ZIP code when you request a quote so we can confirm availability for your address.</p>
+            <h2 id="areas-title">Service Area</h2>
+            <p>We serve <?= escape($area ?: 'Waukee and the Des Moines metro') ?>. ZIP codes can cross city boundaries, so we confirm coverage for your address.</p>
             <a class="text-link" href="#quote">Request a quote <?= icon('arrow-up-right') ?></a>
         </div>
         <dl class="area-list">
@@ -210,7 +226,10 @@ $analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
             ]; foreach ($faqs as [$question, $answer]): ?>
             <details class="faq-item reveal"><summary><?= escape($question) ?><span class="detail-toggle"><?= icon('plus') ?></span></summary><p><?= escape($answer) ?></p></details>
             <?php endforeach; ?>
-            <details class="faq-item reveal"><summary>What areas do you serve?<span class="detail-toggle"><?= icon('plus') ?></span></summary><p>We serve eight cities in central Iowa. Check the <a href="#service-areas">handyman service areas and ZIP codes</a> for your home.</p></details>
+            <details class="faq-item reveal">
+                <summary>What areas do you serve?<span class="detail-toggle"><?= icon('plus') ?></span></summary>
+                <p>We serve <?= escape($serviceCities) ?>. You can still request a quote if your ZIP code is outside our listed area. We’ll confirm whether we can serve your address. <a href="#service-areas">See the ZIP codes we serve</a>.</p>
+            </details>
         </div>
     </section>
 
@@ -221,11 +240,12 @@ $analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
             </div>
             <div class="quote-form-wrap" id="quote-form-home">
               <div id="quote-content">
-                <div id="form-success" class="form-success" role="status" <?= isset($flash['success']) ? '' : 'hidden' ?>><?= icon('check-circle') ?><h3>One less thing to think about.</h3><p>Your project request has been saved. Thank you for telling us what your home needs.</p><p class="reference"><?= isset($flash['reference']) ? 'Reference: ' . escape($flash['reference']) : '' ?></p><a class="text-link" id="another-request" href="/#quote">Send another request <?= icon('arrow-up-right') ?></a></div>
+                <div id="form-success" class="form-success" role="status" <?= isset($flash['success']) ? '' : 'hidden' ?>><?= icon('check-circle') ?><h3>One less thing to think about.</h3><p>Your project request has been saved. Thank you for telling us what your home needs.</p><p id="zip-success-warning" <?= !empty($flash['zip_needs_confirmation']) ? '' : 'hidden' ?>><?= escape(SERVICE_AREA_FOLLOW_UP) ?></p><p class="reference"><?= isset($flash['reference']) ? 'Reference: ' . escape($flash['reference']) : '' ?></p><a class="text-link" id="another-request" href="/#quote">Send another request <?= icon('arrow-up-right') ?></a></div>
                 <form id="quote-form" method="post" action="/request.php" enctype="multipart/form-data" <?= isset($flash['success']) ? 'hidden' : '' ?>>
                     <input type="hidden" name="csrf" value="<?= escape($_SESSION['csrf']) ?>">
                     <div class="honeypot" aria-hidden="true"><label for="website">Leave this blank</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
                     <div id="form-error" class="form-error" role="alert" tabindex="-1" <?= isset($errors['_form']) ? '' : 'hidden' ?>><?= escape($errors['_form'] ?? '') ?></div>
+                    <p class="quote-help quote-required-note">Fields are required unless marked optional.</p>
                     <div class="form-grid">
                         <fieldset class="quote-fields field-wide" aria-describedby="work_type-error">
                             <legend>What kind of work do you need?</legend>
@@ -236,17 +256,37 @@ $analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
                             </div>
                             <span class="field-error" id="work_type-error"><?= escape($errors['work_type'] ?? '') ?></span>
                         </fieldset>
+                        <div class="field field-wide">
+                            <label for="zip">ZIP code</label>
+                            <input id="zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code" placeholder="Your ZIP code" value="<?= escape($old['zip'] ?? '') ?>" maxlength="10" pattern="[0-9]{5}(-[0-9]{4})?" required aria-describedby="zip-error zip-warning" <?= isset($errors['zip']) ? 'aria-invalid="true"' : '' ?>>
+                            <span class="field-error" id="zip-error"><?= escape($errors['zip'] ?? '') ?></span>
+                            <div id="zip-warning" role="status" data-service-zips="<?= escape(implode(' ', array_merge(...array_values(HANDYMAN_AREAS)))) ?>"><p class="quote-help" <?= quoteZipNeedsConfirmation($old['zip'] ?? '') ? '' : 'hidden' ?>><?= escape(SERVICE_AREA_WARNING) ?></p></div>
+                        </div>
                         <noscript><p class="field-wide quote-help">Fill in the details for the type of work you selected.</p></noscript>
                         <div class="field field-wide cleaning-type-field" data-work-fields="cleaning">
                             <label for="cleaning_type">What type of cleaning do you need? <span class="quote-required" aria-hidden="true">(required)</span></label>
                             <select id="cleaning_type" name="cleaning_type" data-required aria-required="true" aria-describedby="cleaning-type-help cleaning_type-error" <?= isset($errors['cleaning_type']) ? 'aria-invalid="true"' : '' ?>>
                                 <option value="">Choose a cleaning type</option>
                                 <?php foreach (CLEANING_TYPES as $key => $label): ?>
-                                <option value="<?= escape($key) ?>" <?= ($old['cleaning_type'] ?? '') === $key ? 'selected' : '' ?>><?= escape($label) ?></option>
+                                <option value="<?= escape($key) ?>" data-frequency-group="<?= escape(CLEANING_FREQUENCY_GROUPS[$key] ?? '') ?>" <?= $selectedCleaning === $key ? 'selected' : '' ?>><?= escape($label) ?></option>
                                 <?php endforeach; ?>
                             </select>
                             <p class="quote-help" id="cleaning-type-help">Unsure? Choose the closest match and add a note below.</p>
                             <span class="field-error" id="cleaning_type-error"><?= escape($errors['cleaning_type'] ?? '') ?></span>
+                        </div>
+                        <div class="field field-wide cleaning-frequency-field" data-work-fields="cleaning">
+                            <?php foreach (CLEANING_FREQUENCIES as $group => $frequencies): ?>
+                            <div class="field" data-frequency-options="<?= escape($group) ?>">
+                                <label for="cleaning-frequency-<?= escape($group) ?>">How often do you need cleaning? <span class="quote-required" aria-hidden="true">(required)</span></label>
+                                <select id="cleaning-frequency-<?= escape($group) ?>" name="cleaning_frequency[<?= escape($group) ?>]" aria-required="true" aria-describedby="cleaning_frequency-error" <?= $selectedFrequencyGroup === $group && isset($errors['cleaning_frequency']) ? 'aria-invalid="true"' : '' ?>>
+                                    <option value="">Choose a frequency</option>
+                                    <?php foreach ($frequencies as $key => $label): ?>
+                                    <option value="<?= escape($key) ?>" <?= $selectedFrequencyGroup === $group && ($old['cleaning_frequency'] ?? '') === $key ? 'selected' : '' ?>><?= escape($label) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <?php endforeach; ?>
+                            <span class="field-error" id="cleaning_frequency-error"><?= escape($errors['cleaning_frequency'] ?? '') ?></span>
                         </div>
                         <fieldset class="quote-fields field-wide" data-work-fields="cleaning">
                             <legend>Cleaning details</legend>
@@ -286,10 +326,10 @@ $analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
                             <span class="field-error" id="attachments-error"><?= escape($errors['attachments'] ?? '') ?></span>
                         </div>
                         <h3 class="quote-contact-title field-wide">Contact details</h3>
-                    <?php foreach ([['name', 'Your name', 'text', 'name', 'Your full name'], ['email', 'Email address', 'email', 'email', 'you@example.com'], ['phone', 'Phone number', 'tel', 'tel', '(555) 000-0000'], ['zip', 'ZIP code', 'text', 'postal-code', 'Your ZIP code']] as [$field, $label, $type, $autocomplete, $placeholder]): ?>
+                    <?php foreach ([['name', 'Your name', 'text', 'name', 'Your full name'], ['email', 'Email address', 'email', 'email', 'you@example.com'], ['phone', 'Phone number', 'tel', 'tel', '(555) 000-0000']] as [$field, $label, $type, $autocomplete, $placeholder]): ?>
                         <div class="field">
                             <label for="<?= $field ?>"><?= $label ?><?php if ($field === 'phone'): ?> <span class="quote-optional">(optional)</span><?php endif; ?></label>
-                            <input id="<?= $field ?>" name="<?= $field ?>" type="<?= $type ?>" autocomplete="<?= $autocomplete ?>" placeholder="<?= $placeholder ?>" value="<?= escape($old[$field] ?? '') ?>" maxlength="<?= $field === 'email' ? '254' : '100' ?>" <?= $field !== 'phone' ? 'required' : '' ?> <?= $field === 'zip' ? 'inputmode="numeric" pattern="[0-9]{5}(-[0-9]{4})?"' : '' ?> aria-describedby="<?= $field ?>-error" <?= isset($errors[$field]) ? 'aria-invalid="true"' : '' ?>>
+                            <input id="<?= $field ?>" name="<?= $field ?>" type="<?= $type ?>" autocomplete="<?= $autocomplete ?>" placeholder="<?= $placeholder ?>" value="<?= escape($old[$field] ?? '') ?>" maxlength="<?= $field === 'email' ? '254' : '100' ?>" <?= $field !== 'phone' ? 'required' : '' ?> aria-describedby="<?= $field ?>-error" <?= isset($errors[$field]) ? 'aria-invalid="true"' : '' ?>>
                             <span class="field-error" id="<?= $field ?>-error"><?= escape($errors[$field] ?? '') ?></span>
                         </div>
                     <?php endforeach; ?>

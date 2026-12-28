@@ -20,7 +20,7 @@ try {
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   await mkdir("reports", { recursive: true });
-  const result = await lighthouse("http://localhost:8088", {
+  const result = await lighthouse(process.env.LION_LOCAL_URL ?? "http://localhost:8088", {
     port: 9223,
     output: "html",
     onlyCategories: ["performance", "accessibility", "best-practices", "seo"],

@@ -173,10 +173,10 @@ test("a project is saved with a reference and duplicate submissions are idempote
   page,
 }) => {
   await page.goto("/");
+  await page.getByRole("radio", { name: "Handyman" }).check();
   await page.locator("#name").fill("Website QA");
   await page.locator("#email").fill("qa@example.com");
   await page.locator("#zip").fill("10001");
-  await page.getByRole("radio", { name: "Handyman" }).check();
   await page.locator("#service").selectOption("repairs");
   await page
     .locator("#message")
@@ -199,6 +199,7 @@ test("a project is saved with a reference and duplicate submissions are idempote
       phone: "",
       zip: "10001",
       service: "repairs",
+      cleaning_type: "deep",
       message: "Automated verification: adjust an interior door hinge.",
       consent: "1",
       website: "",
@@ -245,10 +246,10 @@ test("server rejects missing CSRF, invalid fields, honeypot, and non-POST reques
 
 test("network failure retains form data and allows retry", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("radio", { name: "Handyman" }).check();
   await page.locator("#name").fill("Website QA");
   await page.locator("#email").fill("qa@example.com");
   await page.locator("#zip").fill("10001");
-  await page.getByRole("radio", { name: "Handyman" }).check();
   await page.locator("#service").selectOption("assembly");
   await page
     .locator("#message")
@@ -293,7 +294,20 @@ const quoteFile = (name, buffer = quotePng) => ({ name, mimeType: "image/png", b
 test("cleaning and handyman keep separate quote drafts", async ({ page }) => {
   await page.goto("/");
   const form = page.locator("#quote-form");
+  const cleaningType = form.getByLabel("What type of cleaning do you need?");
+  await expect(cleaningType).toBeHidden();
   await form.getByRole("radio", { name: "Cleaning" }).check();
+  await expect(cleaningType).toBeVisible();
+  await expect(cleaningType).toHaveValue("");
+  await expect(cleaningType).toHaveAttribute("required", "");
+  await expect(cleaningType.locator("option")).toHaveText([
+    "Choose a cleaning type",
+    "Standard Cleaning",
+    "Deep Cleaning",
+    "Move-Out Cleaning",
+    "Vacation Rental Cleaning",
+  ]);
+  await cleaningType.selectOption("deep");
   await form.getByLabel("Bedrooms").selectOption("2");
   await form.getByLabel("Bathrooms").selectOption("1");
   await form.getByLabel("Laundry").check();
@@ -303,6 +317,9 @@ test("cleaning and handyman keep separate quote drafts", async ({ page }) => {
   await form.locator('[name="consent"]').check();
 
   await form.getByRole("radio", { name: "Handyman" }).check();
+  await expect(cleaningType).toBeHidden();
+  await expect(cleaningType).toBeDisabled();
+  await expect(cleaningType).toHaveValue("");
   await expect(form.getByLabel("Anything else")).toHaveValue("");
   await expect(form.getByLabel("Your name")).toHaveValue("");
   await expect(form.locator('[name="consent"]')).not.toBeChecked();
@@ -312,6 +329,7 @@ test("cleaning and handyman keep separate quote drafts", async ({ page }) => {
   await form.getByLabel("Photos or screenshots").setInputFiles(quoteFile("repair.png"));
 
   await form.getByRole("radio", { name: "Cleaning" }).check();
+  await expect(cleaningType).toHaveValue("");
   await expect(form.getByLabel("Bedrooms")).toHaveValue("2");
   await expect(form.getByLabel("Laundry")).toBeChecked();
   await expect(form.getByLabel("Anything else")).toHaveValue("Cleaning notes");
@@ -336,6 +354,7 @@ test("quote dialog and footer share cleaning selections, notes, and files", asyn
   await expect(dialog.getByLabel("Bedrooms")).toBeHidden();
   await dialog.getByRole("radio", { name: "Cleaning" }).check();
   await expect(dialog.getByLabel("Handyman service")).toBeHidden();
+  await dialog.getByLabel("What type of cleaning do you need?").selectOption("deep");
   await dialog.getByLabel("Bedrooms").selectOption("0");
   await dialog.getByLabel("Bathrooms").selectOption("1.5");
   const extras = dialog.getByRole("group", { name: "Cleaning extras" });
@@ -364,6 +383,8 @@ test("quote dialog and footer share cleaning selections, notes, and files", asyn
   await expect(dialog).toBeHidden();
   await expect(opener).toBeFocused();
   const footer = page.locator("#quote-form-home");
+  const cleaningType = footer.getByLabel("What type of cleaning do you need?");
+  await expect(cleaningType).toHaveValue("deep");
   await expect(footer.getByLabel("Bedrooms")).toHaveValue("0");
   await expect(footer.getByLabel("Bathrooms")).toHaveValue("1.5");
   await expect(footer.getByLabel("Fridge cleaning")).toBeChecked();
@@ -379,7 +400,20 @@ test("quote dialog and footer share cleaning selections, notes, and files", asyn
   await page.route("**/request.php", (route) => route.abort(), { times: 1 });
   await footer.getByRole("button", { name: "Request a quote" }).click();
   await expect(footer.locator("#form-error")).toContainText("Check your connection");
+  await expect(cleaningType).toHaveValue("deep");
   expect(await footer.getByLabel("Photos or screenshots").evaluate((input) => input.files.length)).toBe(2);
+
+  await page.route("**/request.php", (route) => route.fulfill({
+    status: 422,
+    json: { errors: { cleaning_type: "Choose a cleaning type." } },
+  }), { times: 1 });
+  await footer.getByRole("button", { name: "Request a quote" }).click();
+  await expect(cleaningType).toBeFocused();
+  await expect(cleaningType).toHaveAttribute("aria-invalid", "true");
+  await expect(footer.locator("#cleaning_type-error")).toHaveText("Choose a cleaning type.");
+  await cleaningType.selectOption("standard");
+  await expect(cleaningType).not.toHaveAttribute("aria-invalid", "true");
+  await expect(footer.locator("#cleaning_type-error")).toBeEmpty();
   await footer.getByRole("button", { name: "Request a quote" }).click();
   await expect(footer.locator("#form-success")).toBeVisible();
 });
@@ -396,16 +430,22 @@ test("cleaning validates both counts, allowed extras, image contents, count, and
     headers: { Accept: "application/json" },
     multipart: fields,
   });
+  let response = await post();
+  expect(response.status()).toBe(422);
+  expect((await response.json()).errors.cleaning_type).toBe("Choose a cleaning type.");
+
+  fields.set("cleaning_type", "unknown");
   fields.set("bedrooms", "200");
   fields.set("bathrooms", "1.75");
   fields.set("addons[]", "unknown");
   fields.append("attachments[]", new File(["Not an image"], "fake.png", { type: "image/png" }));
-  let response = await post();
+  response = await post();
   expect(response.status()).toBe(422);
   expect(Object.keys((await response.json()).errors)).toEqual(
-    expect.arrayContaining(["bedrooms", "bathrooms", "addons", "attachments"]),
+    expect.arrayContaining(["cleaning_type", "bedrooms", "bathrooms", "addons", "attachments"]),
   );
 
+  fields.set("cleaning_type", "deep");
   fields.set("bedrooms", "2");
   fields.set("bathrooms", "1");
   fields.delete("addons[]");
@@ -432,7 +472,13 @@ test("without JavaScript a cleaning request keeps its details after validation",
   const page = await context.newPage();
   await page.goto("http://localhost:8088/#quote");
   const form = page.locator("#quote-form");
+  const cleaningType = form.getByLabel("What type of cleaning do you need?");
+  await form.getByRole("radio", { name: "Handyman" }).check();
+  await expect(cleaningType).toBeHidden();
+  await expect(form.getByLabel("Bedrooms")).toBeHidden();
   await form.getByRole("radio", { name: "Cleaning" }).check();
+  await expect(form.getByLabel("Handyman service")).toBeHidden();
+  await cleaningType.selectOption("vacation-rental");
   await form.getByLabel("Bedrooms").selectOption("0");
   await form.getByLabel("Baseboard cleaning").check();
   await form.getByLabel("Your name").fill("Website QA cleaning no JS");
@@ -445,6 +491,7 @@ test("without JavaScript a cleaning request keeps its details after validation",
   await expect(form.locator("#bathrooms-error")).toHaveText("Choose the number of bathrooms.");
   await expect(form.locator("#attachments-help")).toContainText("Please select your images again.");
   await expect(form.getByRole("radio", { name: "Cleaning" })).toBeChecked();
+  await expect(cleaningType).toHaveValue("vacation-rental");
   await expect(form.getByLabel("Bedrooms")).toHaveValue("0");
   await expect(form.getByLabel("Baseboard cleaning")).toBeChecked();
   await expect(form.getByLabel("Your name")).toHaveValue("Website QA cleaning no JS");

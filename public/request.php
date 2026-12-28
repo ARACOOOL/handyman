@@ -58,6 +58,8 @@ $old['addons'] = [];
 // Older forms already open in a browser submit a handyman service without a work type.
 if (!array_key_exists('work_type', $_POST) && $old['service'] !== '') $old['work_type'] = 'handyman';
 if ($old['work_type'] === 'cleaning') {
+    $old['cleaning_type'] = is_string($_POST['cleaning_type'] ?? null) ? trim($_POST['cleaning_type']) : '';
+    if (!isset(CLEANING_TYPES[$old['cleaning_type']])) $errors['cleaning_type'] = 'Choose a cleaning type.';
     if (!isset(BEDROOM_COUNTS[$old['bedrooms']])) $errors['bedrooms'] = 'Choose the number of bedrooms.';
     if (!isset(BATHROOM_COUNTS[$old['bathrooms']])) $errors['bathrooms'] = 'Choose the number of bathrooms.';
     $old['service'] = '';

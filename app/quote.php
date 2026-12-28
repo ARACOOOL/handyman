@@ -5,6 +5,12 @@ const QUOTE_UPLOAD_LIMIT = 10_000_000;
 const QUOTE_UPLOAD_COUNT = 5;
 const QUOTE_POST_LIMIT = 12 * 1024 * 1024;
 const QUOTE_IMAGE_TYPES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+const CLEANING_TYPES = [
+    'standard' => 'Standard Cleaning',
+    'deep' => 'Deep Cleaning',
+    'move-out' => 'Move-Out Cleaning',
+    'vacation-rental' => 'Vacation Rental Cleaning',
+];
 const CLEANING_ADDONS = [
     'laundry' => 'Laundry',
     'fridge' => 'Fridge cleaning',

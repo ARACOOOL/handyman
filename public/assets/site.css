@@ -1023,6 +1023,7 @@ body:has(#quote-dialog[open]) {
   background: var(--panel);
 }
 .quote-optional,
+.quote-required,
 .quote-help {
   color: var(--muted);
   font-size: 13px;
@@ -1065,6 +1066,10 @@ body:has(#quote-dialog[open]) {
 .field-wide {
   grid-column: 1/-1;
 }
+.form-grid:not(:has(input[name="work_type"][value="cleaning"]:checked)) > [data-work-fields="cleaning"],
+.form-grid:not(:has(input[name="work_type"][value="handyman"]:checked)) > [data-work-fields="handyman"] {
+  display: none;
+}
 .field label {
   font-size: 10px;
   font-weight: 700;
@@ -1088,6 +1093,9 @@ body:has(#quote-dialog[open]) {
 }
 .field select {
   padding-right: 28px;
+}
+.cleaning-type-field select {
+  border-color: color-mix(in srgb, var(--muted) 80%, var(--surface));
 }
 .field input::placeholder,
 .field textarea::placeholder {

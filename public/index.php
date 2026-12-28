@@ -212,6 +212,17 @@ $analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
                             <span class="field-error" id="work_type-error"><?= escape($errors['work_type'] ?? '') ?></span>
                         </fieldset>
                         <noscript><p class="field-wide quote-help">Fill in the details for the type of work you selected.</p></noscript>
+                        <div class="field field-wide cleaning-type-field" data-work-fields="cleaning">
+                            <label for="cleaning_type">What type of cleaning do you need? <span class="quote-required" aria-hidden="true">(required)</span></label>
+                            <select id="cleaning_type" name="cleaning_type" data-required aria-required="true" aria-describedby="cleaning-type-help cleaning_type-error" <?= isset($errors['cleaning_type']) ? 'aria-invalid="true"' : '' ?>>
+                                <option value="">Choose a cleaning type</option>
+                                <?php foreach (CLEANING_TYPES as $key => $label): ?>
+                                <option value="<?= escape($key) ?>" <?= ($old['cleaning_type'] ?? '') === $key ? 'selected' : '' ?>><?= escape($label) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <p class="quote-help" id="cleaning-type-help">Unsure? Choose the closest match and add a note below.</p>
+                            <span class="field-error" id="cleaning_type-error"><?= escape($errors['cleaning_type'] ?? '') ?></span>
+                        </div>
                         <fieldset class="quote-fields field-wide" data-work-fields="cleaning">
                             <legend>Cleaning details</legend>
                             <div class="form-grid">

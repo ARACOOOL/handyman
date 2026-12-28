@@ -149,10 +149,11 @@
   const submit = form.querySelector(".form-submit");
   const attachments = form.querySelector("#attachments");
   const workType = form.elements.work_type;
+  const cleaningType = form.elements.cleaning_type;
   const drafts = {};
   let activeWork = workType.value;
   const draftFields = [...form.elements].filter((field) =>
-    field.name && !["csrf", "website", "work_type"].includes(field.name),
+    field.name && !["csrf", "website", "work_type", "cleaning_type"].includes(field.name),
   );
   const saveDraft = () => draftFields.map((field) => {
     if (field.type === "file") return [...field.files];
@@ -179,6 +180,7 @@
         field.required = active && field.hasAttribute("data-required");
       });
     });
+    if (workType.value !== "cleaning") cleaningType.value = "";
     const handyman = workType.value === "handyman";
     form.elements.message.required = handyman;
     form.elements.message.minLength = handyman ? 10 : 0;
@@ -252,6 +254,12 @@
     }
     return "";
   };
+  cleaningType.addEventListener("change", () => {
+    if (cleaningType.validity.valid) {
+      form.querySelector("#cleaning_type-error").textContent = "";
+      cleaningType.removeAttribute("aria-invalid");
+    }
+  });
   attachments.addEventListener("change", () => {
     const message = uploadError();
     form.querySelector("#attachments-error").textContent = "";

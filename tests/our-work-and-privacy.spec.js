@@ -22,7 +22,7 @@ test("gallery categories and the local review rating are discoverable on mobile"
   ]);
   requestedPhotos.length = 0;
   await preview.getByRole("link", { name: "View All Projects", exact: true }).click();
-  await expect(page).toHaveURL(/\/projects\.php$/);
+  await expect(page).toHaveURL(/\/projects$/);
   await expect(page.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
   const gallery = page.locator("#our-work");
   await expect.poll(() => requestedPhotos.some((url) => url.includes("/fireplace-480.webp"))).toBe(true);
@@ -97,7 +97,7 @@ test("project categories and full-size photos work without JavaScript", async ({
     await page.goto("/");
     await page.getByRole("link", { name: "View All Projects", exact: true }).click();
     await page.getByRole("link", { name: "Cleaning", exact: true }).click();
-    await expect(page).toHaveURL(/projects\.php#work-cleaning$/);
+    await expect(page).toHaveURL(/projects#work-cleaning$/);
     const photo = page.getByRole("region", { name: "Cleaning" }).getByRole("img");
     await expect.poll(() => photo.evaluate((image) => image.naturalWidth)).toBeGreaterThan(0);
     const [photoResponse] = await Promise.all([
@@ -133,7 +133,7 @@ test("privacy links preserve the quote draft and work without JavaScript", async
   const plain = await noJs.newPage();
   await plain.goto("/");
   await plain.locator("footer").getByRole("link", { name: "Privacy Policy" }).click();
-  await expect(plain).toHaveURL(/\/privacy\.php$/);
+  await expect(plain).toHaveURL(/\/privacy$/);
   await expect(plain.getByRole("heading", { name: "Privacy Policy", exact: true })).toBeVisible();
   await noJs.close();
 });

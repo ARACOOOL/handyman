@@ -19,6 +19,17 @@ const HANDYMAN_AREAS = [
     'West Des Moines' => ['50265', '50266'],
 ];
 
+function redirectLegacyPage(string $oldPath, string $newPath): void
+{
+    // REQUEST_URI keeps the visitor's path when Apache serves it from a PHP file.
+    if (in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)
+        && explode('?', $_SERVER['REQUEST_URI'], 2)[0] === $oldPath) {
+        $query = $_SERVER['QUERY_STRING'] ?? '';
+        header('Location: ' . $newPath . ($query === '' ? '' : '?' . $query), true, 301);
+        exit;
+    }
+}
+
 function homeSchema(string $profile, string $phone, string $email): string
 {
     $areas = [];

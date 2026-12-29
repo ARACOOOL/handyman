@@ -1,13 +1,7 @@
 <?php
 require dirname(__DIR__) . '/app/seo.php';
 
-// REQUEST_URI remains "/" when Apache serves index.php as the directory index.
-if (in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)
-    && explode('?', $_SERVER['REQUEST_URI'], 2)[0] === '/index.php') {
-    $query = $_SERVER['QUERY_STRING'] ?? '';
-    header('Location: /' . ($query === '' ? '' : '?' . $query), true, 301);
-    exit;
-}
+redirectLegacyPage('/index.php', '/');
 
 require dirname(__DIR__) . '/app/bootstrap.php';
 require dirname(__DIR__) . '/app/quote.php';
@@ -182,7 +176,7 @@ $analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
                 <h2 id="work-title">Our Work</h2>
                 <p>See finished furniture assemblies and a bathroom deep clean before and after.</p>
             </div>
-            <a class="button work-gallery-link" href="/projects.php">View All Projects <?= icon('arrow-right') ?></a>
+            <a class="button work-gallery-link" href="/projects">View All Projects <?= icon('arrow-right') ?></a>
         </div>
         <?php renderWorkPhotos(array_merge(
             array_slice(WORK_PHOTOS['Handyman'], 0, 1),
@@ -454,7 +448,7 @@ $analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
                         <?php endforeach; ?>
                     </div>
                     <label class="consent"><input type="checkbox" name="consent" value="1" required <?= ($old['consent'] ?? '') === '1' ? 'checked' : '' ?> aria-describedby="consent-error"><span>You may contact me about this request. My details will only be used to respond to my project.</span></label><span class="field-error" id="consent-error"><?= escape($errors['consent'] ?? '') ?></span>
-                    <p class="quote-privacy"><a href="/privacy.php" target="_blank" rel="noopener">Privacy Policy (opens in a new tab)</a></p>
+                    <p class="quote-privacy"><a href="/privacy" target="_blank" rel="noopener">Privacy Policy (opens in a new tab)</a></p>
                     <button class="button button-dark form-submit" type="submit"><span>Request a quote</span><?= icon('arrow-up-right') ?></button>
                     <p class="form-footnote">No commitment. Just a conversation about your home.</p>
                 </form>
@@ -483,7 +477,7 @@ $analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
             <?php endif; ?>
         <?php endforeach; ?>
     </div>
-    <span id="site-privacy-controls">&copy; <?= date('Y') ?> Lion Home Services<br><a href="/privacy.php">Privacy Policy</a><?php if ($analyticsEnabled): ?><br><button id="analytics-settings" type="button" aria-controls="analytics-notice" hidden>Cookie settings</button><?php endif; ?></span>
+    <span id="site-privacy-controls">&copy; <?= date('Y') ?> Lion Home Services<br><a href="/privacy">Privacy Policy</a><?php if ($analyticsEnabled): ?><br><button id="analytics-settings" type="button" aria-controls="analytics-notice" hidden>Cookie settings</button><?php endif; ?></span>
     <div class="direct-contact footer-contact" role="group" aria-label="Contact Lion Home Services">
         <?php foreach ($contactLinks as [$label, $glyph, $href]): ?>
             <a href="<?= escape($href) ?>"><?= icon($glyph) ?><?= escape($label) ?></a>

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require dirname(__DIR__) . '/app/seo.php';
+redirectLegacyPage('/projects.php', '/projects');
 require dirname(__DIR__) . '/app/view.php';
 require dirname(__DIR__) . '/app/work-gallery.php';
 ?>
@@ -12,7 +13,7 @@ require dirname(__DIR__) . '/app/work-gallery.php';
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Projects | Lion Home Services</title>
     <meta name="description" content="See furniture assembly projects and a bathroom deep clean from Lion Home Services.">
-    <link rel="canonical" href="<?= HOME_URL ?>projects.php">
+    <link rel="canonical" href="<?= HOME_URL ?>projects">
     <meta name="theme-color" content="#f6f7f4">
     <link rel="icon" href="/assets/images/lion-home-services-icon.png" type="image/png" sizes="64x64">
     <link rel="stylesheet" href="/assets/icons/regular/style.css">
@@ -54,7 +55,7 @@ require dirname(__DIR__) . '/app/work-gallery.php';
     </div>
     <div class="projects-contact">
         <a class="text-link" href="#project-categories"><?= icon('arrow-up') ?> Back to categories</a>
-        <a class="text-link" href="/privacy.php">Privacy Policy</a>
+        <a class="text-link" href="/privacy">Privacy Policy</a>
     </div>
 </main>
 <?php require dirname(__DIR__) . '/app/work-viewer.php'; ?>

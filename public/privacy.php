@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require dirname(__DIR__) . '/app/seo.php';
+redirectLegacyPage('/privacy.php', '/privacy');
 $privacyEmail = 'levhomeservices@gmail.com';
 ?>
 <!DOCTYPE html>
@@ -11,7 +12,7 @@ $privacyEmail = 'levhomeservices@gmail.com';
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Privacy Policy | Lion Home Services</title>
     <meta name="description" content="How Lion Home Services handles quote requests, photos, emails, and analytics cookies on lionhs.co.">
-    <link rel="canonical" href="<?= HOME_URL ?>privacy.php">
+    <link rel="canonical" href="<?= HOME_URL ?>privacy">
     <meta name="theme-color" content="#f6f7f4">
     <link rel="icon" href="/assets/images/lion-home-services-icon.png" type="image/png" sizes="64x64">
     <link rel="stylesheet" href="/assets/icons/regular/style.css">

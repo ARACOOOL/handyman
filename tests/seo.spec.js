@@ -106,6 +106,24 @@ test.describe("local service search", () => {
     await expect(page.locator("#cleaning_type")).toHaveValue("deep");
   });
 
+  test("Projects and Privacy use clean URLs and preserve old links", async ({ request, page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("link", { name: "View All Projects" })).toHaveAttribute("href", "/projects");
+    await expect(page.locator("footer").getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy");
+
+    for (const path of ["/projects", "/privacy"]) {
+      const response = await page.goto(path + "?source=card");
+      expect(response.status()).toBe(200);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", home + path.slice(1));
+
+      for (const method of ["GET", "HEAD"]) {
+        const legacy = await request.fetch(path + ".php?source=card", { method, maxRedirects: 0 });
+        expect(legacy.status()).toBe(301);
+        expect(legacy.headers()["location"]).toBe(path + "?source=card");
+      }
+    }
+  });
+
   test("robots references a sitemap listing the homepage, Projects, and Privacy Policy", async ({ request, page }) => {
     const robots = await request.get("/robots.txt");
     expect(robots.ok()).toBe(true);
@@ -113,6 +131,6 @@ test.describe("local service search", () => {
     const sitemap = await page.goto("/sitemap.xml");
     expect(sitemap.ok()).toBe(true);
     expect(sitemap.headers()["content-type"]).toContain("xml");
-    await expect(page.locator("urlset url loc")).toHaveText([home, `${home}projects.php`, `${home}privacy.php`]);
+    await expect(page.locator("urlset url loc")).toHaveText([home, `${home}projects`, `${home}privacy`]);
   });
 });

@@ -691,8 +691,58 @@ details[open] .detail-toggle .ph {
   border-top: 1px solid var(--line);
 }
 
-.work-gallery .section-heading {
-  margin-bottom: 32px;
+.work-gallery-preview .section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px 24px;
+  max-width: none;
+  margin-bottom: 28px;
+}
+.work-gallery-preview .section-heading p {
+  max-width: 52ch;
+  margin-top: 8px;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.work-gallery-link {
+  min-height: 44px;
+  border: 1px solid var(--muted);
+}
+.work-gallery-link:hover {
+  background: var(--panel);
+}
+.projects-page {
+  padding-block: clamp(24px, 5vw, 64px);
+}
+.projects-page-header .theme-toggle {
+  width: 44px;
+  height: 44px;
+}
+.projects-back {
+  min-height: 44px;
+}
+.projects-intro {
+  margin-bottom: clamp(28px, 4vw, 56px);
+}
+.projects-intro h1 {
+  margin-block: 8px 12px;
+  font-size: clamp(2.5rem, 7vw, 4rem);
+  letter-spacing: -0.035em;
+}
+.projects-contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 28px;
+  border-top: 1px solid var(--line);
+  margin-top: 36px;
+  padding-top: 24px;
+}
+.projects-contact .text-link,
+.projects-quote {
+  min-height: 44px;
 }
 .work-gallery-nav {
   display: flex;
@@ -702,11 +752,12 @@ details[open] .detail-toggle .ph {
 }
 .work-gallery-layout {
   display: grid;
-  gap: 36px;
+  gap: clamp(36px, 6vw, 72px);
 }
-.work-gallery-group h3 {
-  margin: 0 0 14px;
-  font-size: 1.25rem;
+.work-gallery-group h2 {
+  margin: 0 0 16px;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  letter-spacing: -0.025em;
 }
 .work-gallery-grid {
   display: grid;
@@ -724,19 +775,36 @@ details[open] .detail-toggle .ph {
   border-radius: 16px 16px 8px 8px;
 }
 .work-photo-frame {
+  position: relative;
   aspect-ratio: 4 / 3;
   background: var(--card);
 }
-.work-photo-frame--comparison {
-  aspect-ratio: 4 / 5;
+.work-photo-frame--comparison,
+.work-gallery-preview .work-photo-frame,
+.work-viewer-image--comparison {
+  aspect-ratio: 40 / 21;
+}
+.work-photo-loading {
+  display: none;
+  position: absolute;
+  inset: 0;
+  place-items: center;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.js .work-photo-frame:has([data-work-thumbnail]) .work-photo-loading,
+.js .work-photo-frame[data-work-pending] .work-photo-loading {
+  display: grid;
 }
 .work-photo-frame img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.work-photo-frame--comparison img {
-  object-fit: contain;
+.work-photo-frame--comparison img,
+.work-viewer-image--comparison {
+  object-fit: cover;
+  object-position: center 56.5%;
 }
 .work-photo-label {
   display: flex;
@@ -761,12 +829,35 @@ details[open] .detail-toggle .ph {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (min-width: 1024px) {
-  .work-gallery-layout {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+@media (max-width: 599px) {
+  .work-gallery-preview.section {
+    padding-block: 40px;
   }
-  .work-gallery-group:last-child .work-gallery-grid {
-    grid-template-columns: minmax(0, 1fr);
+  .work-gallery-preview .work-gallery-grid > li:nth-child(3) {
+    display: none;
+  }
+  .work-gallery-preview .work-gallery-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .work-gallery-preview .work-photo-label {
+    font-size: 0.8125rem;
+  }
+}
+@media (min-width: 600px) {
+  #work-cleaning .work-gallery-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  }
+  #work-cleaning .work-gallery-grid > li {
+    max-width: 540px;
+  }
+  .work-gallery-preview .work-gallery-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .work-gallery-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 #work-viewer {
@@ -823,6 +914,12 @@ body:has(#work-viewer[open]) {
   max-height: max(160px, calc(100dvh - 160px));
   margin-inline: auto;
   object-fit: contain;
+}
+.work-viewer-image--comparison {
+  width: 100%;
+  max-width: calc(max(160px, 100dvh - 160px) * 40 / 21);
+  max-height: none;
+  object-fit: cover;
 }
 .work-viewer-image.is-zoomed {
   width: 200%;
@@ -2258,7 +2355,6 @@ body { font-size: 16px; }
 }
 
 .trust-intro p,
-.work-gallery .section-heading > p,
 .privacy-content p {
   text-wrap: pretty;
 }

@@ -106,13 +106,13 @@ test.describe("local service search", () => {
     await expect(page.locator("#cleaning_type")).toHaveValue("deep");
   });
 
-  test("robots references a sitemap listing the homepage and Privacy Policy", async ({ request, page }) => {
+  test("robots references a sitemap listing the homepage, Projects, and Privacy Policy", async ({ request, page }) => {
     const robots = await request.get("/robots.txt");
     expect(robots.ok()).toBe(true);
     expect(await robots.text()).toContain(`Sitemap: ${home}sitemap.xml`);
     const sitemap = await page.goto("/sitemap.xml");
     expect(sitemap.ok()).toBe(true);
     expect(sitemap.headers()["content-type"]).toContain("xml");
-    await expect(page.locator("urlset url loc")).toHaveText([home, `${home}privacy.php`]);
+    await expect(page.locator("urlset url loc")).toHaveText([home, `${home}projects.php`, `${home}privacy.php`]);
   });
 });

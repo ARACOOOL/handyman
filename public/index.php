@@ -11,6 +11,7 @@ if (in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)
 
 require dirname(__DIR__) . '/app/bootstrap.php';
 require dirname(__DIR__) . '/app/quote.php';
+require dirname(__DIR__) . '/app/work-gallery.php';
 $email = trim(getenv('BUSINESS_EMAIL') ?: '') ?: 'levhomeservices@gmail.com';
 $phone = trim(getenv('BUSINESS_PHONE') ?: '') ?: '(515) 822-6776';
 $phoneTarget = preg_replace('/[^+0-9]/', '', $phone);
@@ -175,56 +176,19 @@ $analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
     </section>
 
 
-    <section id="our-work" class="section container work-gallery" aria-labelledby="work-title">
+    <section id="our-work" class="section container work-gallery work-gallery-preview" aria-labelledby="work-title">
         <div class="section-heading">
-            <h2 id="work-title">Our Work</h2>
-            <p>See finished furniture assemblies and a bathroom deep clean before and after.</p>
-            <nav class="work-gallery-nav" aria-label="Work categories">
-                <a class="text-link" href="#work-handyman">Handyman <?= icon('arrow-down') ?></a>
-                <a class="text-link" href="#work-cleaning">Cleaning <?= icon('arrow-down') ?></a>
-            </nav>
+            <div>
+                <h2 id="work-title">Our Work</h2>
+                <p>See finished furniture assemblies and a bathroom deep clean before and after.</p>
+            </div>
+            <a class="button work-gallery-link" href="/projects.php">View All Projects <?= icon('arrow-right') ?></a>
         </div>
-        <?php
-        $workPhotos = [
-            'Handyman' => [
-                ['fireplace', 'LED Fireplace TV Stand Assembly', 'Black TV stand with a built-in electric fireplace and multicolored lighting', 360],
-                ['sofa', 'Sectional Sofa and Ottoman Assembly', 'Blue sectional sofa with a matching tufted ottoman', 360],
-                ['dresser', 'Dresser Assembly', 'White dresser with three drawers pulled open', 360],
-                ['island', 'Kitchen Island and Bar Table Assembly', 'Wood kitchen island with an adjoining bar table and white tops', 360],
-                ['sideboard', 'Sideboard Cabinet Assembly', 'White sideboard cabinet with a dark wood top and black handles', 640],
-            ],
-            'Cleaning' => [
-                ['bathroom', 'Bathroom Deep Cleaning: Before & After', 'Side-by-side photos of a toilet with visible stains before cleaning and a clean bowl and seat afterward', 600],
-            ],
-        ];
-        ?>
-        <div class="work-gallery-layout">
-            <?php foreach ($workPhotos as $category => $photos): ?>
-                <div class="work-gallery-group" id="work-<?= strtolower($category) ?>">
-                    <h3><?= escape($category) ?></h3>
-                    <ul class="work-gallery-grid">
-                        <?php foreach ($photos as [$name, $caption, $description, $height]):
-                            $photo = '/assets/images/our-work/' . $name;
-                        ?>
-                            <li>
-                                <a class="work-photo" href="<?= escape($photo) ?>-1440.webp" aria-label="View photo: <?= escape($caption) ?>">
-                                    <span class="photo-frame work-photo-frame<?= $category === 'Cleaning' ? ' work-photo-frame--comparison' : '' ?>">
-                                        <img class="photo-frame__media" src="<?= escape($photo) ?>-480.webp"
-                                            srcset="<?= escape($photo) ?>-480.webp 480w, <?= escape($photo) ?>-960.webp 960w"
-                                            sizes="(min-width: 1392px) 416px, (min-width: 1024px) 31vw, (min-width: 600px) 46vw, 94vw"
-                                            width="480" height="<?= $height ?>" alt="<?= escape($description) ?>" loading="lazy" decoding="async">
-                                    </span>
-                                    <span class="work-photo-label">
-                                        <span data-work-caption><?= escape($caption) ?></span>
-                                        <?= icon('magnifying-glass-plus') ?>
-                                    </span>
-                                </a>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
-                </div>
-            <?php endforeach; ?>
-        </div>
+        <?php renderWorkPhotos(array_merge(
+            array_slice(WORK_PHOTOS['Handyman'], 0, 1),
+            array_slice(WORK_PHOTOS['Cleaning'], 0, 1),
+            array_slice(WORK_PHOTOS['Handyman'], 1, 1)
+        ), true); ?>
     </section>
 
     <section id="service-areas" class="section container service-areas" aria-labelledby="areas-title">
@@ -499,20 +463,7 @@ $analyticsEnabled = preg_match('/^G-[A-Z0-9]+$/D', $analyticsId);
         </div>
     </section>
 </main>
-<dialog id="work-viewer" aria-labelledby="work-viewer-title">
-    <div class="work-viewer-header">
-        <h2 id="work-viewer-title"></h2>
-        <button class="icon-button" type="button" aria-label="Close photo" autofocus><?= icon('x') ?></button>
-    </div>
-    <div class="work-viewer-body">
-        <p class="work-viewer-status" role="status"></p>
-    </div>
-    <div class="work-viewer-actions">
-        <button class="button button-outline work-zoom" type="button" aria-pressed="false" disabled>Zoom photo</button>
-        <a class="text-link" href="#our-work" target="_blank" rel="noopener noreferrer" aria-label="Open full-size photo (opens in a new tab)">Open full-size photo <?= icon('arrow-up-right') ?></a>
-        <p class="work-zoom-tip" hidden>Swipe, scroll, or use the arrow keys to see more.</p>
-    </div>
-</dialog>
+<?php require dirname(__DIR__) . '/app/work-viewer.php'; ?>
 <dialog id="quote-dialog" aria-labelledby="quote-dialog-title">
     <div class="quote-dialog-header"><h2 id="quote-dialog-title" tabindex="-1">Request a quote</h2><button class="icon-button" id="quote-dialog-close" type="button" aria-label="Close quote form"><?= icon('x') ?></button></div>
     <div id="quote-dialog-body" class="quote-dialog-body"></div>

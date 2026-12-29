@@ -30,7 +30,7 @@ The header and footer offer Call us, Text us, and email links. Set `BUSINESS_EMA
 
 Edit `HANDYMAN_AREAS` in `app/seo.php` to change the cities and ZIP codes shown at `/#service-areas` and in the handyman service data for search engines. The residential cleaning service data describes coverage for Waukee and the Des Moines metro. Review the homepage wording and search metadata when coverage changes. The quote form uses the same ZIP list for its coverage advisory. Other ZIP codes can still be submitted and require manual coverage confirmation.
 
-The canonical URL identifies `https://lionhs.co/` as the main page even when a service is preselected. Direct GET and HEAD requests to `/index.php` redirect to `/` and keep their query string so quote links preserve their selection. When configuring the public proxy, redirect both HTTP and HTTPS requests for `www.lionhs.co` permanently to `https://lionhs.co` while preserving their path and query string. Keep the public URLs in sync with `public/robots.txt` and `public/sitemap.xml`. The sitemap includes the homepage and Privacy Policy. After deployment, check both files through the public domain and submit the sitemap in Google Search Console. Run `npm test -- tests/seo.spec.js` against the local app to check coverage and indexing hints.
+The canonical URL identifies `https://lionhs.co/` as the main page even when a service is preselected. Direct GET and HEAD requests to `/index.php` redirect to `/` and keep their query string so quote links preserve their selection. When configuring the public proxy, redirect both HTTP and HTTPS requests for `www.lionhs.co` permanently to `https://lionhs.co` while preserving their path and query string. Keep the public URLs in sync with `public/robots.txt` and `public/sitemap.xml`. The sitemap includes the homepage, Projects, and Privacy Policy. After deployment, check both files through the public domain and submit the sitemap in Google Search Console. Run `npm test -- tests/seo.spec.js` against the local app to check coverage and indexing hints.
 
 By default, the footer opens the official Lion Home Services Facebook and Instagram profiles in a new tab. To use different profiles, set `FACEBOOK_URL` or `INSTAGRAM_URL` to a full HTTPS URL on the matching platform, then run `docker compose up -d`. Leave the settings blank to use the defaults. An invalid override shows the platform as unavailable.
 
@@ -90,7 +90,7 @@ Run `docker compose up -d` to apply the settings. Submit a test quote with image
 
 The notifications service checks for saved requests about once a minute. Customers receive a reference as soon as the site saves the request and images. The business notification lists the customer’s preferred contact method. Email requests include a reply address. Text message requests include the customer’s phone number so the business can text them directly. If the provider is unavailable, delivery is retried. Check `docker compose logs notifications` for acceptance or pending status. Provider acceptance can be checked against actual delivery in the Resend dashboard. Requests received before a recipient was configured are available in storage for manual follow-up.
 
-The initial services are suggestions, not verified business capabilities. The hero uses a single AI-edited outdoor portrait based on the user's photographs, with an illustrative house setting. The approach and services photos are illustrative. Our Work shows completed projects from owner-supplied photos. The homepage links to the public Thumbtack reviews and shows a dated rating snapshot (4.9 out of 5 from 16 reviews on December 28, 2026). Check the public profile before updating the rating, review count, and snapshot date together in `public/index.php`.
+The initial services are suggestions, not verified business capabilities. The hero uses a single AI-edited outdoor portrait based on the user's photographs, with an illustrative house setting. The approach and services photos are illustrative. Our Work shows up to three photos from owner-supplied projects. **View All Projects** opens `/projects.php`, which groups the full collection into Handyman and Cleaning. Update the shared list in `app/work-gallery.php` to add photos. The homepage shows the first Handyman and Cleaning photos on phones, plus a second Handyman photo on wider screens. The homepage links to the public Thumbtack reviews and shows a dated rating snapshot (4.9 out of 5 from 16 reviews on December 28, 2026). Check the public profile before updating the rating, review count, and snapshot date together in `public/index.php`.
 
 ## Development checks
 
@@ -130,6 +130,8 @@ To refresh the preview from the running local PHP app:
 ```sh
 node scripts/export-sites-preview.mjs
 ```
+
+The exporter includes the gallery at `/projects.html` and updates the homepage link.
 
 Publish that preview directory using its existing `.openai/hosting.json` identity. The main PHP/Docker project continues to run independently.
 

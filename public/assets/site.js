@@ -450,13 +450,41 @@
 (() => {
   const gallery = document.querySelector("#our-work");
   const viewer = document.querySelector("#work-viewer");
-  if (!gallery || typeof viewer?.showModal !== "function") return;
+  if (!gallery) return;
+
+  const showThumbnail = (frame) => {
+    const deferred = frame.querySelector("[data-work-thumbnail]");
+    if (!deferred) return;
+    const image = deferred.content.querySelector("img");
+    const photoFrame = deferred.parentElement;
+    photoFrame.dataset.workPending = "";
+    const clearPending = () => delete photoFrame.dataset.workPending;
+    image.addEventListener("load", clearPending, { once: true });
+    image.addEventListener("error", clearPending, { once: true });
+    deferred.replaceWith(deferred.content);
+  };
+  const deferredThumbnails = gallery.querySelectorAll("[data-work-thumbnail]");
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        showThumbnail(entry.target);
+        observer.unobserve(entry.target);
+      }
+    }, { rootMargin: "160px" });
+    deferredThumbnails.forEach((thumbnail) => observer.observe(thumbnail.parentElement));
+  } else {
+    deferredThumbnails.forEach((thumbnail) => showThumbnail(thumbnail.parentElement));
+  }
+  if (typeof viewer?.showModal !== "function") return;
 
   const title = viewer.querySelector("h2");
   const body = viewer.querySelector(".work-viewer-body");
   const status = viewer.querySelector(".work-viewer-status");
   const zoom = viewer.querySelector(".work-zoom");
   const zoomTip = viewer.querySelector(".work-zoom-tip");
+  const retry = viewer.querySelector(".work-retry");
+  const close = viewer.querySelector(".work-viewer-header button");
   const fullSize = viewer.querySelector(".work-viewer-actions a");
   let opener;
   let photo;
@@ -478,16 +506,14 @@
     }
   };
 
-  gallery.addEventListener("click", (event) => {
-    const link = event.target.closest(".work-photo");
-    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey ||
-        event.ctrlKey || event.shiftKey || event.altKey) return;
-
-    opener = link;
-    const thumbnail = link.querySelector("img");
+  const loadPhoto = () => {
+    const thumbnail = opener.querySelector("img");
     const previewSource = thumbnail.currentSrc || thumbnail.src;
     const image = new Image();
     image.className = "work-viewer-image";
+    if (opener.querySelector(".work-photo-frame--comparison")) {
+      image.classList.add("work-viewer-image--comparison");
+    }
     image.alt = thumbnail.alt;
     image.hidden = true;
     photo?.remove();
@@ -504,24 +530,40 @@
         image.src = previewSource;
         return;
       }
-      status.textContent = "The photo could not load. Open the full-size photo to try again.";
+      status.textContent = "The photo could not load. Try again or open the full-size photo.";
+      retry.hidden = false;
     });
-    title.textContent = link.querySelector("[data-work-caption]").textContent;
-    fullSize.href = link.href;
+    retry.hidden = true;
     zoom.disabled = true;
     setZoom(false);
     status.textContent = "Loading photo…";
-    viewer.showModal();
     status.before(image);
-    image.src = link.href;
+    image.src = fullSize.href;
+  };
+
+  gallery.addEventListener("click", (event) => {
+    const link = event.target.closest(".work-photo");
+    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey ||
+        event.ctrlKey || event.shiftKey || event.altKey) return;
+
+    opener = link;
+    showThumbnail(link);
+    title.textContent = link.querySelector("[data-work-caption]").textContent;
+    fullSize.href = link.href;
+    loadPhoto();
+    viewer.showModal();
     event.preventDefault();
   });
-  zoom.addEventListener("click", (event) => {
+  retry.addEventListener("click", () => {
+    close.focus();
+    loadPhoto();
+  });
+  zoom.addEventListener("click", () => {
     const active = zoom.getAttribute("aria-pressed") !== "true";
     setZoom(active);
-    if (active && event.detail === 0) body.focus({ preventScroll: true });
+    if (active) body.focus({ preventScroll: true });
   });
-  viewer.querySelector(".work-viewer-header button").addEventListener("click", () => viewer.close());
+  close.addEventListener("click", () => viewer.close());
   viewer.addEventListener("click", (event) => {
     if (event.target !== viewer) return;
     const bounds = viewer.getBoundingClientRect();

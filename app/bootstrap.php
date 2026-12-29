@@ -10,12 +10,4 @@ session_start([
 header('Cache-Control: no-store');
 $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
 
-function escape(string $value): string
-{
-    return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-}
-
-function icon(string $name, string $extra = ''): string
-{
-    return '<i class="ph ph-' . escape($name) . ' ' . escape($extra) . '" aria-hidden="true"></i>';
-}
+require_once __DIR__ . '/view.php';
